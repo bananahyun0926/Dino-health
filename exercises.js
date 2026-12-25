@@ -1,49 +1,70 @@
-// 확장 운동 목록: '부위/장비': '이름,이름'
+// 미니멀 대표 운동 카탈로그: 부위별 가장 대중적인 7종목 × 6부위 = 42종목
 (() => {
-  const MORE = {
-    '가슴/바벨': '인클라인 바벨 벤치프레스,디클라인 바벨 벤치프레스,클로즈 그립 벤치프레스,플로어 프레스',
-    '가슴/덤벨': '덤벨 벤치프레스,디클라인 덤벨 프레스,덤벨 플라이,인클라인 덤벨 플라이,덤벨 풀오버,덤벨 스퀴즈 프레스',
-    '가슴/머신': '펙덱 플라이,인클라인 체스트 프레스 머신,디클라인 체스트 프레스 머신,해머 스트렝스 체스트 프레스,어시스트 딥스 머신',
-    '가슴/케이블': '로우 투 하이 케이블 플라이,하이 투 로우 케이블 플라이,케이블 크로스오버,케이블 체스트 프레스',
-    '가슴/맨몸': '푸시업,무릎 푸시업,인클라인 푸시업,디클라인 푸시업,와이드 푸시업,아처 푸시업,플라이오 푸시업,가슴 딥스',
-    '등/바벨': '바벨 로우,펜들레이 로우,언더그립 바벨 로우,티바 로우,컨벤셔널 데드리프트,스모 데드리프트,랙 풀,바벨 슈러그,굿모닝',
-    '등/덤벨': '원암 덤벨 로우,체스트 서포티드 덤벨 로우,인클라인 덤벨 로우,덤벨 슈러그,레니게이드 로우',
-    '등/머신': '시티드 로우 머신,해머 스트렝스 로우,어시스트 풀업 머신,백 익스텐션 머신,풀오버 머신,스미스 머신 로우',
-    '등/케이블': '랫풀다운,클로즈 그립 랫풀다운,리버스 그립 랫풀다운,원암 랫풀다운,시티드 케이블 로우,스트레이트 암 풀다운',
-    '등/맨몸': '풀업,친업,뉴트럴 그립 풀업,인버티드 로우,백 익스텐션,슈퍼맨,네거티브 풀업,머슬업',
-    '하체/바벨': '프론트 스쿼트,박스 스쿼트,바벨 런지,바벨 불가리안 스플릿 스쿼트,바벨 힙 쓰러스트,스티프 레그 데드리프트,바벨 카프 레이즈,저처 스쿼트',
-    '하체/덤벨': '덤벨 런지,워킹 런지,덤벨 불가리안 스플릿 스쿼트,덤벨 스텝업,덤벨 루마니안 데드리프트,덤벨 스모 스쿼트,덤벨 카프 레이즈',
-    '하체/머신': '레그 프레스,레그 익스텐션,라잉 레그 컬,시티드 레그 컬,핵 스쿼트,스미스 머신 스쿼트,힙 어브덕션,힙 어덕션,힙 쓰러스트 머신,스탠딩 카프 레이즈,시티드 카프 레이즈,펜듈럼 스쿼트,브이 스쿼트',
-    '하체/케이블': '케이블 킥백,케이블 풀 스루,케이블 힙 어브덕션',
-    '하체/맨몸': '런지,리버스 런지,사이드 런지,점프 스쿼트,피스톨 스쿼트,맨몸 불가리안 스플릿 스쿼트,글루트 브릿지,싱글 레그 힙 쓰러스트,월 싯,박스 점프,노르딕 햄스트링 컬,맨몸 카프 레이즈,시시 스쿼트',
-    '어깨/바벨': '오버헤드 프레스,비하인드 넥 프레스,바벨 업라이트 로우,바벨 프론트 레이즈,푸시 프레스',
-    '어깨/덤벨': '시티드 덤벨 숄더 프레스,아놀드 프레스,사이드 레터럴 레이즈,덤벨 프론트 레이즈,벤트오버 리어 델트 레이즈,덤벨 업라이트 로우',
-    '어깨/머신': '숄더 프레스 머신,레터럴 레이즈 머신,리버스 펙덱 플라이,스미스 머신 숄더 프레스',
-    '어깨/케이블': '케이블 레터럴 레이즈,케이블 프론트 레이즈,페이스 풀,케이블 리어 델트 플라이',
-    '어깨/맨몸': '파이크 푸시업,핸드스탠드 푸시업,월 워크',
-    '팔/바벨': '바벨 컬,이지바 컬,리버스 바벨 컬,프리처 컬,스컬 크러셔,바벨 리스트 컬',
-    '팔/덤벨': '덤벨 컬,해머 컬,인클라인 덤벨 컬,컨센트레이션 컬,조트맨 컬,덤벨 오버헤드 익스텐션,덤벨 킥백,덤벨 리스트 컬',
-    '팔/머신': '암 컬 머신,프리처 컬 머신,트라이셉스 익스텐션 머신,트라이셉스 딥 머신',
-    '팔/케이블': '케이블 컬,로프 해머 컬,케이블 푸시다운,로프 푸시다운,케이블 오버헤드 익스텐션',
-    '팔/맨몸': '삼두 딥스,벤치 딥스,다이아몬드 푸시업',
-    '코어/맨몸': '플랭크,사이드 플랭크,크런치,리버스 크런치,바이시클 크런치,싯업,레그 레이즈,행잉 레그 레이즈,행잉 니 레이즈,러시안 트위스트,마운틴 클라이머,데드버그,버드독,할로우 홀드,브이업,토 터치,앱 휠 롤아웃,드래곤 플래그,엘싯',
-    '코어/케이블': '케이블 크런치,케이블 우드찹,팔로프 프레스',
-    '코어/머신': '앱 크런치 머신,로터리 토르소 머신',
-    '코어/덤벨': '덤벨 사이드 벤드,파머스 캐리',
-    '전신/맨몸': '버피,점핑 잭,하이 니,베어 크롤',
-    '전신/바벨': '파워 클린,클린 앤 저크,스내치,스러스터',
-    '전신/덤벨': '케틀벨 스윙,덤벨 스러스터,덤벨 스내치,터키시 겟업'
-  };
-  const add = item => { if (!QUICK_EXERCISES.some(q => q.name === item.name)) QUICK_EXERCISES.push(item); };
-  const make = (name, part, equip) => ({ name, part, equip, sets: 3, weight: 0, reps: part === '코어' ? 15 : 10 });
-  for (const [key, names] of Object.entries(MORE)) {
-    const [part, equip] = key.split('/');
-    names.split(',').forEach(n => add(make(n, part, equip)));
-  }
+  const CURATED = [
+    // 가슴 (7)
+    { name: '바벨 벤치프레스', part: '가슴', equip: '바벨', sets: 3, weight: 0, reps: 8 },
+    { name: '인클라인 덤벨 프레스', part: '가슴', equip: '덤벨', sets: 3, weight: 0, reps: 10 },
+    { name: '체스트 프레스 머신', part: '가슴', equip: '머신', sets: 3, weight: 0, reps: 10 },
+    { name: '스미스 머신 벤치프레스', part: '가슴', equip: '머신', sets: 3, weight: 0, reps: 8 },
+    { name: '케이블 플라이', part: '가슴', equip: '케이블', sets: 3, weight: 0, reps: 12 },
+    { name: '펙덱 플라이', part: '가슴', equip: '머신', sets: 3, weight: 0, reps: 12 },
+    { name: '푸시업', part: '가슴', equip: '맨몸', sets: 3, weight: 0, reps: 15 },
+
+    // 등 (7)
+    { name: '랫풀다운', part: '등', equip: '케이블', sets: 3, weight: 0, reps: 10 },
+    { name: '시티드 케이블 로우', part: '등', equip: '케이블', sets: 3, weight: 0, reps: 10 },
+    { name: '바벨 로우', part: '등', equip: '바벨', sets: 3, weight: 0, reps: 8 },
+    { name: '원암 덤벨 로우', part: '등', equip: '덤벨', sets: 3, weight: 0, reps: 10 },
+    { name: '컨벤셔널 데드리프트', part: '등', equip: '바벨', sets: 3, weight: 0, reps: 5 },
+    { name: '풀업', part: '등', equip: '맨몸', sets: 3, weight: 0, reps: 8 },
+    { name: '티바 로우', part: '등', equip: '바벨', sets: 3, weight: 0, reps: 10 },
+
+    // 하체 (7)
+    { name: '바벨 스쿼트', part: '하체', equip: '바벨', sets: 3, weight: 0, reps: 8 },
+    { name: '레그 프레스', part: '하체', equip: '머신', sets: 3, weight: 0, reps: 10 },
+    { name: '레그 익스텐션', part: '하체', equip: '머신', sets: 3, weight: 0, reps: 12 },
+    { name: '라잉 레그 컬', part: '하체', equip: '머신', sets: 3, weight: 0, reps: 12 },
+    { name: '불가리안 스플릿 스쿼트', part: '하체', equip: '덤벨', sets: 3, weight: 0, reps: 10 },
+    { name: '바벨 힙 쓰러스트', part: '하체', equip: '바벨', sets: 3, weight: 0, reps: 10 },
+    { name: '스탠딩 카프 레이즈', part: '하체', equip: '머신', sets: 3, weight: 0, reps: 15 },
+
+    // 어깨 (7)
+    { name: '오버헤드 프레스', part: '어깨', equip: '바벨', sets: 3, weight: 0, reps: 8 },
+    { name: '시티드 덤벨 숄더 프레스', part: '어깨', equip: '덤벨', sets: 3, weight: 0, reps: 10 },
+    { name: '숄더 프레스 머신', part: '어깨', equip: '머신', sets: 3, weight: 0, reps: 10 },
+    { name: '사이드 레터럴 레이즈', part: '어깨', equip: '덤벨', sets: 3, weight: 0, reps: 15 },
+    { name: '페이스 풀', part: '어깨', equip: '케이블', sets: 3, weight: 0, reps: 15 },
+    { name: '리버스 펙덱 플라이', part: '어깨', equip: '머신', sets: 3, weight: 0, reps: 15 },
+    { name: '덤벨 슈러그', part: '어깨', equip: '덤벨', sets: 3, weight: 0, reps: 12 },
+
+    // 팔 (7)
+    { name: '바벨 컬', part: '팔', equip: '바벨', sets: 3, weight: 0, reps: 10 },
+    { name: '덤벨 컬', part: '팔', equip: '덤벨', sets: 3, weight: 0, reps: 10 },
+    { name: '해머 컬', part: '팔', equip: '덤벨', sets: 3, weight: 0, reps: 12 },
+    { name: '프리처 컬', part: '팔', equip: '바벨', sets: 3, weight: 0, reps: 10 },
+    { name: '케이블 푸시다운', part: '팔', equip: '케이블', sets: 3, weight: 0, reps: 12 },
+    { name: '스컬 크러셔', part: '팔', equip: '바벨', sets: 3, weight: 0, reps: 10 },
+    { name: '삼두 딥스', part: '팔', equip: '맨몸', sets: 3, weight: 0, reps: 10 },
+
+    // 코어 (7)
+    { name: '크런치', part: '코어', equip: '맨몸', sets: 3, weight: 0, reps: 15 },
+    { name: '플랭크', part: '코어', equip: '맨몸', sets: 3, weight: 0, reps: 1 },
+    { name: '행잉 레그 레이즈', part: '코어', equip: '맨몸', sets: 3, weight: 0, reps: 12 },
+    { name: '케이블 크런치', part: '코어', equip: '케이블', sets: 3, weight: 0, reps: 15 },
+    { name: '러시안 트위스트', part: '코어', equip: '맨몸', sets: 3, weight: 0, reps: 20 },
+    { name: '레그 레이즈', part: '코어', equip: '맨몸', sets: 3, weight: 0, reps: 15 },
+    { name: '앱 크런치 머신', part: '코어', equip: '머신', sets: 3, weight: 0, reps: 15 }
+  ];
+
+  // 기본 목록을 정확히 부위별 7개(총 42개)로 교체
+  QUICK_EXERCISES.length = 0;
+  CURATED.forEach(item => QUICK_EXERCISES.push(item));
 
   // 영어로 3글자 이상 검색하면 공개 도메인 DB(free-exercise-db)도 검색
   const PART = { chest: '가슴', lats: '등', 'middle back': '등', 'lower back': '등', traps: '등', quadriceps: '하체', hamstrings: '하체', glutes: '하체', calves: '하체', adductors: '하체', abductors: '하체', shoulders: '어깨', biceps: '팔', triceps: '팔', forearms: '팔', abdominals: '코어' };
   const EQUIP = { barbell: '바벨', 'e-z curl bar': '바벨', dumbbell: '덤벨', kettlebells: '덤벨', cable: '케이블', machine: '머신', 'body only': '맨몸' };
+  const add = item => { if (!QUICK_EXERCISES.some(q => q.name === item.name)) QUICK_EXERCISES.push(item); };
+  const make = (name, part, equip) => ({ name, part, equip, sets: 3, weight: 0, reps: part === '코어' ? 15 : 10 });
   let db;
   document.getElementById('add-search-input').addEventListener('input', async e => {
     const q = e.target.value.trim().toLowerCase();

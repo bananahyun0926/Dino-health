@@ -2296,6 +2296,17 @@ body { word-break: keep-all; overflow-wrap: break-word; }
       </button>
     </div>
     <div class="sheet-body">
+      <div id="add-preview-panel" style="display:none;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+          <button class="pill-btn sm" type="button" onclick="closeAddPreview()" style="padding:0 12px;">← 목록</button>
+          <span id="add-preview-meta" class="sec-sub" style="font-size:12.5px;"></span>
+        </div>
+        <div class="demo-stage" style="margin-bottom:8px;">
+          <div id="add-preview-media" class="demo-canvas" style="height:240px;"></div>
+        </div>
+        <div id="add-preview-name" style="font-size:20px;font-weight:800;letter-spacing:-0.02em;text-align:center;margin-bottom:4px;"></div>
+      </div>
+      <div id="add-browse-wrap">
       <div class="field" style="margin-bottom:10px;">
         <input id="add-search-input" class="text-input" type="search" placeholder="운동 검색 (예: 벤치, 풀다운, 스쿼트)" oninput="renderAddCatalog()">
       </div>
@@ -2317,6 +2328,7 @@ body { word-break: keep-all; overflow-wrap: break-word; }
         <button class="chip" type="button" data-equip="맨몸" onclick="setAddEquipFilter('맨몸')">맨몸</button>
       </div>
       <div id="add-catalog-list" style="margin-bottom:12px;"></div>
+      </div>
       <details class="disclosure" id="add-custom-details">
         <summary>
           <span class="disc-label">직접 입력 · 세트/무게 설정</span>
@@ -4756,6 +4768,7 @@ function finishWorkout() {
 
 // Add Exercise Sheet with Part & Equipment Filters
 function openAddSheet() {
+  closeAddPreview();
   addManual = false;
   addPartFilter = 'all';
   addEquipFilter = 'all';
@@ -4987,6 +5000,30 @@ function pickCatalogExercise(idx) {
   if (!q) return;
   applyPickedExercise(q);
 }
+function closeAddPreview() {
+  const prev = document.getElementById('add-preview-panel');
+  const browse = document.getElementById('add-browse-wrap');
+  if (prev) prev.style.display = 'none';
+  if (browse) browse.style.display = '';
+  const media = document.getElementById('add-preview-media');
+  if (media) media.innerHTML = '';
+}
+function showAddPreview(q) {
+  const prev = document.getElementById('add-preview-panel');
+  const browse = document.getElementById('add-browse-wrap');
+  const media = document.getElementById('add-preview-media');
+  const nameEl = document.getElementById('add-preview-name');
+  const metaEl = document.getElementById('add-preview-meta');
+  if (!prev || !browse || !media) return;
+  const key = getExerciseMediaKey(q.name, q.part, guessMotionType(q.name, q.part));
+  media.innerHTML = getDemoMedia(key);
+  if (nameEl) nameEl.textContent = q.name;
+  if (metaEl) metaEl.textContent = `${q.part} · ${q.equip || '머신'}`;
+  browse.style.display = 'none';
+  prev.style.display = '';
+  const body = document.querySelector('#sheet-add .sheet-body');
+  if (body) body.scrollTop = 0;
+}
 function applyPickedExercise(q) {
   document.getElementById('add-ex-name').value = q.name;
   document.getElementById('add-ex-part').value = q.part;
@@ -4999,16 +5036,10 @@ function applyPickedExercise(q) {
   weightInput.placeholder = '직접 입력';
   document.getElementById('add-ex-reps').value = q.reps || 10;
   syncAddEquipUI();
+  updateAddSummary();
+  showAddPreview(q);
   const details = document.getElementById('add-custom-details');
-  details.open = true;
-  setTimeout(() => {
-    details.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    if (isBodyweight) {
-      document.getElementById('add-ex-reps').focus();
-    } else {
-      weightInput.focus();
-    }
-  }, 80);
+  if (details) details.open = false;
 }
 function pickQuickExercise(idx) {
   const q = QUICK_EXERCISES[idx];
