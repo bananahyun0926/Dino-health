@@ -1,5 +1,5 @@
-const CACHE = 'ironlog-hd-v13';
-const CORE = ['./', './index.html', './social.js', './exercises.js', './recommend.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'ironlog-hd-v14';
+const CORE = ['./', './index.html', './social.js?v=14', './exercises.js?v=14', './recommend.js?v=14', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).catch(() => {}).then(() => self.skipWaiting()));
@@ -24,8 +24,8 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match(req))));
     return;
   }
-  // page / manifest: network-first, fall back to cache offline
-  e.respondWith(fetch(req).then((res) => {
+  // page / js / manifest: network-first (bypass HTTP cache), fall back to cache offline
+  e.respondWith(fetch(req, { cache: 'no-store' }).then((res) => {
     if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html'))));
