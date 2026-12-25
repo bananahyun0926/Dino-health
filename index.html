@@ -2555,8 +2555,9 @@ function inferMotionType(name, part) {
   return 'bench';
 }
 
-// 장비별 정확 매칭: 운동 이름 → 32종 근육 공룡 미디어 키
-// (모든 키에 720p .jpg 포스터가 있고, 애니메이션 .webp 가 있는 키는 DINO_ANIMATED 에 들어 있음)
+// 장비별 정확 매칭: 운동 이름 → 48종 근육 공룡 미디어 키
+// (모든 키에 720p .jpg 포스터가 있고, 3초 루프 .mp4 애니메이션 키는 DINO_ANIMATED 에 들어 있음)
+// 2026-12-25 신규 16종은 순백(#FFFFFF) 배경 + multiply 블렌드로 카드에 배경 박스 없이 녹아듦
 const DINO_MEDIA = {
   bench:          { webp: 'dino_bench.webp', mp4: 'dino_bench.mp4',          poster: 'dino_bench.jpg' },
   squat:          { webp: 'dino_squat.webp', mp4: 'dino_squat.mp4',          poster: 'dino_squat.jpg' },
@@ -2589,7 +2590,24 @@ const DINO_MEDIA = {
   shoulder_machine: { webp: 'dino_shoulder_machine.webp', mp4: 'dino_shoulder_machine.mp4', poster: 'dino_shoulder_machine.jpg' },
   bb_curl:        { webp: 'dino_bb_curl.webp', mp4: 'dino_bb_curl.mp4',        poster: 'dino_bb_curl.jpg' },
   cable_curl:     { webp: 'dino_cable_curl.webp', mp4: 'dino_cable_curl.mp4',     poster: 'dino_cable_curl.jpg' },
-  crunch:         { webp: 'dino_crunch.webp', mp4: 'dino_crunch.mp4',         poster: 'dino_crunch.jpg' }
+  crunch:         { webp: 'dino_crunch.webp', mp4: 'dino_crunch.mp4',         poster: 'dino_crunch.jpg' },
+  // ── 2026-12-25 신규 16종 ──
+  hip_thrust:        { webp: 'dino_hip_thrust.webp', mp4: 'dino_hip_thrust.mp4', poster: 'dino_hip_thrust.jpg' },
+  bulgarian:         { webp: 'dino_bulgarian.webp', mp4: 'dino_bulgarian.mp4', poster: 'dino_bulgarian.jpg' },
+  hack_squat:        { webp: 'dino_hack_squat.webp', mp4: 'dino_hack_squat.mp4', poster: 'dino_hack_squat.jpg' },
+  hip_abduction:     { webp: 'dino_hip_abduction.webp', mp4: 'dino_hip_abduction.mp4', poster: 'dino_hip_abduction.jpg' },
+  face_pull:         { webp: 'dino_face_pull.webp', mp4: 'dino_face_pull.mp4', poster: 'dino_face_pull.jpg' },
+  reverse_pec:       { webp: 'dino_reverse_pec.webp', mp4: 'dino_reverse_pec.mp4', poster: 'dino_reverse_pec.jpg' },
+  shrug:             { webp: 'dino_shrug.webp', mp4: 'dino_shrug.mp4', poster: 'dino_shrug.jpg' },
+  hammer_curl:       { webp: 'dino_hammer_curl.webp', mp4: 'dino_hammer_curl.mp4', poster: 'dino_hammer_curl.jpg' },
+  preacher_curl:     { webp: 'dino_preacher_curl.webp', mp4: 'dino_preacher_curl.mp4', poster: 'dino_preacher_curl.jpg' },
+  skull_crusher:     { webp: 'dino_skull_crusher.webp', mp4: 'dino_skull_crusher.mp4', poster: 'dino_skull_crusher.jpg' },
+  plank:             { webp: 'dino_plank.webp', mp4: 'dino_plank.mp4', poster: 'dino_plank.jpg' },
+  hanging_leg_raise: { webp: 'dino_hanging_leg_raise.webp', mp4: 'dino_hanging_leg_raise.mp4', poster: 'dino_hanging_leg_raise.jpg' },
+  russian_twist:     { webp: 'dino_russian_twist.webp', mp4: 'dino_russian_twist.mp4', poster: 'dino_russian_twist.jpg' },
+  kettlebell_swing:  { webp: 'dino_kettlebell_swing.webp', mp4: 'dino_kettlebell_swing.mp4', poster: 'dino_kettlebell_swing.jpg' },
+  burpee:            { webp: 'dino_burpee.webp', mp4: 'dino_burpee.mp4', poster: 'dino_burpee.jpg' },
+  tbar_row:          { webp: 'dino_tbar_row.webp', mp4: 'dino_tbar_row.mp4', poster: 'dino_tbar_row.jpg' }
 };
 const DINO_ANIMATED = new Set(Object.keys(DINO_MEDIA));
 
@@ -2598,6 +2616,23 @@ function getExerciseMediaKey(name, part, motion) {
   // 0) 하체 고립(레그 익스텐션·레그 컬)은 이름의 '익스텐션/컬'에 끌려가지 않게 먼저 확정
   if (/레그 ?익스텐션|leg ?extension/.test(n)) return 'leg_ext';
   if (/레그 ?컬|leg ?curl/.test(n)) return 'leg_curl';
+  // 0.5) 2026-12-25 신규 16종 — 아래 기존 규칙(컬·익스텐션·펙덱·플라이·로우·스쿼트 등)에 먼저 잡히지 않게 앞에서 확정
+  if (/힙 ?쓰러스트|hip ?thrust|글루트 ?브릿지|glute ?bridge/.test(n)) return 'hip_thrust';
+  if (/불가리안|bulgarian/.test(n)) return 'bulgarian';
+  if (/핵 ?스쿼트|hack ?squat/.test(n)) return 'hack_squat';
+  if (/힙 ?어브덕션|힙 ?어덕션|hip ?abduction|hip ?adduction|abduct/.test(n)) return 'hip_abduction';
+  if (/페이스 ?풀|face ?pull/.test(n)) return 'face_pull';
+  if (/리버스 ?펙덱|리버스 ?플라이|리어 ?델트 ?플라이|reverse ?pec|reverse ?fl|rear ?delt/.test(n)) return 'reverse_pec';
+  if (/슈러그|shrug/.test(n)) return 'shrug';
+  if (/해머 ?컬|hammer ?curl/.test(n)) return 'hammer_curl';
+  if (/프리처|preacher/.test(n)) return 'preacher_curl';
+  if (/스컬 ?크러셔|스컬|skull ?crusher|오버헤드.*익스텐션|overhead.*ext/.test(n)) return 'skull_crusher';
+  if (/플랭크|plank/.test(n)) return 'plank';
+  if (/행잉.*(레그|니)|hanging.*(leg|knee)/.test(n)) return 'hanging_leg_raise';
+  if (/러시안 ?트위스트|russian ?twist/.test(n)) return 'russian_twist';
+  if (/케틀벨|kettlebell/.test(n)) return 'kettlebell_swing';
+  if (/버피|burpee/.test(n)) return 'burpee';
+  if (/티바|t-?bar|landmine/.test(n)) return 'tbar_row';
   // 1) 팔(컬·삼두) 먼저 — '인클라인 덤벨 컬' 등이 가슴으로 오분류되지 않게
   if (/푸시다운|트라이셉|트라이셉스|익스텐션|스컬|킥백/.test(n)) return 'pushdown';
   if (/케이블 ?컬|cable ?curl/.test(n)) return 'cable_curl';
@@ -2622,7 +2657,7 @@ function getExerciseMediaKey(name, part, motion) {
   // 6) 하체
   if (/레그 ?프레스|leg ?press/.test(n)) return 'leg_press';
   if (/카프|calf/.test(n)) return 'calf_raise';
-  if (/고블릿|goblet/.test(n)) return 'goblet_squat';
+  if (/고블릿|고블렛|goblet/.test(n)) return 'goblet_squat';
   if (/런지|lunge/.test(n)) return 'lunge';
   if (/맨몸 ?스쿼트|bodyweight ?squat|에어 ?스쿼트/.test(n)) return 'bw_squat';
   if (/스쿼트|squat/.test(n)) return 'squat';
@@ -5041,7 +5076,7 @@ function applyVariantToPreview(q, grp, activeIdx) {
   const nameEl = document.getElementById('add-preview-name');
   const metaEl = document.getElementById('add-preview-meta');
   const varsEl = document.getElementById('add-preview-variants');
-  const key = getExerciseMediaKey(q.name, q.part, guessMotionType(q.name, q.part));
+  const key = getExerciseMediaKey(q.name, q.part, inferMotionType(q.name, q.part));
   if (media) media.innerHTML = getDemoMedia(key);
   if (nameEl) nameEl.textContent = q.name;
   if (metaEl) metaEl.textContent = `${q.part} · ${q.equip || '머신'}`;

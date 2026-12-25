@@ -1,4 +1,4 @@
-const CACHE = 'ironlog-hd-v14';
+const CACHE = 'ironlog-hd-v15';
 const CORE = ['./', './index.html', './social.js?v=14', './exercises.js?v=14', './recommend.js?v=14', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
