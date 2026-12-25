@@ -2287,7 +2287,7 @@ body { word-break: keep-all; overflow-wrap: break-word; }
     <div class="sheet-head">
       <div>
         <h3 id="add-sheet-title" class="sheet-title">운동 추가</h3>
-        <div class="sheet-sub">부위·장비로 검색해 바로 고르거나 직접 입력하세요</div>
+        <div class="sheet-sub">부위로 검색해 바로 고르거나 직접 입력하세요</div>
       </div>
       <button class="icon-btn plain" type="button" aria-label="닫기" onclick="closeSheet('sheet-add')">
         <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
@@ -2317,14 +2317,6 @@ body { word-break: keep-all; overflow-wrap: break-word; }
         <button class="chip" type="button" data-part="어깨" onclick="setAddPartFilter('어깨')">어깨</button>
         <button class="chip" type="button" data-part="팔" onclick="setAddPartFilter('팔')">팔</button>
         <button class="chip" type="button" data-part="코어" onclick="setAddPartFilter('코어')">코어</button>
-      </div>
-      <div class="filter-row" id="add-equip-filters" aria-label="장비 필터" style="margin-bottom:10px;">
-        <button class="chip active" type="button" data-equip="all" onclick="setAddEquipFilter('all')">전체 장비</button>
-        <button class="chip" type="button" data-equip="머신" onclick="setAddEquipFilter('머신')">머신</button>
-        <button class="chip" type="button" data-equip="덤벨" onclick="setAddEquipFilter('덤벨')">덤벨</button>
-        <button class="chip" type="button" data-equip="바벨" onclick="setAddEquipFilter('바벨')">바벨</button>
-        <button class="chip" type="button" data-equip="케이블" onclick="setAddEquipFilter('케이블')">케이블</button>
-        <button class="chip" type="button" data-equip="맨몸" onclick="setAddEquipFilter('맨몸')">맨몸</button>
       </div>
       <div id="add-catalog-list" style="margin-bottom:12px;"></div>
       </div>
@@ -4861,7 +4853,7 @@ function setAddPartFilter(part) {
   renderAddCatalog();
 }
 
-function setAddEquipFilter(equip) {
+function setAddEquipFilter(equip) { addEquipFilter = '전체'; renderAddCatalog(); return;
   addEquipFilter = equip;
   syncAddFilterChips();
   renderAddCatalog();
