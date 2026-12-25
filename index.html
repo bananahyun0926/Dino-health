@@ -1894,6 +1894,14 @@ details.disclosure[open] summary .disc-arrow {
   0%, 100% { transform: rotate(0deg); }
   45%, 55% { transform: rotate(-76deg); }
 }
+
+/* 글씨 밀림·삭제 버튼 비침 보정 */
+body { word-break: keep-all; overflow-wrap: break-word; }
+#timer-bar button { white-space: nowrap; flex-shrink: 0; }
+.profile-main { white-space: normal; line-height: 1.45; }
+.swipe-trash { visibility: hidden; transition: visibility 0s 180ms; }
+.swipe-wrap.swiped .swipe-trash,
+.swipe-wrap:has(.swipe-content[style*="translate"]) .swipe-trash { visibility: visible; transition: none; }
 </style>
 </head>
 <body>
@@ -3336,6 +3344,18 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 let currentView = 'workout'; // 'workout' | 'session' | 'history'
 let proFilter = 'all';
 let selectedDate = formatDate(new Date());
+let knownToday = selectedDate;
+function refreshToday() {
+  const now = formatDate(new Date());
+  if (now === knownToday || sessionClockInterval) return;
+  const wasToday = selectedDate === knownToday;
+  knownToday = now;
+  if (wasToday) selectedDate = now;
+  renderWorkout();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshToday(); });
+window.addEventListener('pageshow', refreshToday);
+setInterval(refreshToday, 30000);
 let restSeconds = readStorageNumber('rest_seconds', 90);
 let activeProgram = readStorageJSON('active_program', null);
 let selectedProId = null;
@@ -3350,6 +3370,7 @@ let sessionClockInterval = null;
 
 // Timer state (ephemeral)
 let timerInterval = null;
+let timerEndAt = 0;
 let timerRemaining = 0;
 let timerPaused = false;
 let toastTimeout = null;
@@ -4168,8 +4189,9 @@ function enterSession(startIdx) {
   sessionExIndex = Math.max(0, Math.min(startIdx || 0, log.exercises.length - 1));
   sessionDemoPaused = false;
   if (!sessionClockInterval) {
+    const startedAt = Date.now() - sessionSeconds * 1000;
     sessionClockInterval = setInterval(() => {
-      sessionSeconds++;
+      sessionSeconds = Math.floor((Date.now() - startedAt) / 1000);
       const el = document.getElementById('sess-clock');
       if (el) el.textContent = `운동 중 · ${formatTimer(sessionSeconds)}`;
     }, 1000);
@@ -4860,27 +4882,30 @@ function startRestTimer(sec) {
   clearInterval(timerInterval);
   timerRemaining = Math.max(5, Number(sec) || restSeconds);
   timerPaused = false;
+  timerEndAt = Date.now() + timerRemaining * 1000;
   document.getElementById('timer-bar').classList.remove('hidden');
   renderTimerBar();
   timerInterval = setInterval(() => {
     if (timerPaused) return;
-    timerRemaining--;
+    timerRemaining = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
     renderTimerBar();
     if (timerRemaining <= 0) {
       clearInterval(timerInterval);
       timerInterval = null;
       showToast('휴식 끝! 다음 세트 들어가자');
     }
-  }, 1000);
+  }, 250);
 }
 function adjustTimer(delta) {
   timerRemaining = Math.max(0, timerRemaining + delta);
+  timerEndAt = Date.now() + timerRemaining * 1000;
   renderTimerBar();
   if (timerRemaining > 0 && !timerInterval && !timerPaused) startRestTimer(timerRemaining);
 }
 function toggleTimerPause() {
   if (timerRemaining <= 0) { startRestTimer(restSeconds); return; }
   timerPaused = !timerPaused;
+  if (!timerPaused) timerEndAt = Date.now() + timerRemaining * 1000;
   renderTimerBar();
 }
 function stopRestTimer() {
