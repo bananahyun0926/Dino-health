@@ -1,3 +1,18 @@
+// 3방향 병합: local(이 폰), remote(서버), base(마지막으로 저장한 상태)
+function mergeData(local, remote, base) {
+  const out = {};
+  const done = v => (String(v).match(/"done":true/g) || []).length;
+  for (const k of new Set([...Object.keys(local), ...Object.keys(remote)])) {
+    const l = local[k], r = remote[k];
+    let v;
+    if (base) v = l === base[k] ? r : l;            // 이 폰에서 바뀐 것만 우선
+    else if (l === undefined || r === undefined) v = l === undefined ? r : l;
+    else v = k.startsWith('log_') && done(l) > done(r) ? l : r; // 첫 로그인
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+
 (() => {
   const URL_ = 'https://zakcisyzgovsgsnfxqvd.supabase.co';  // Supabase Project URL
   const KEY = 'sb_publishable__5fsVD9Qb0rLcvoTetm4WA_tgBVlaHM';   // anon(publishable) key. service_role 키는 절대 넣지 마세요.
@@ -97,11 +112,51 @@
       box.append(el('button', '로그아웃', () => db.auth.signOut()));
     }
 
+
+    // 로그인 상태에서 기록 자동 저장·복원
+    const isData = k => k.startsWith('log_') || ['body_profile', 'weekly_plan', 'user_profile_name', 'theme_pref', 'pastel_pref', 'friends_list', 'rest_seconds', 'custom_exercises', 'starter_done'].includes(k);
+    const snapshot = () => Object.fromEntries(Object.keys(localStorage).filter(isData).map(k => [k, localStorage.getItem(k)]));
+    const same = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]);
+    let busy = false, warned = false;
+    async function backup(pull) {
+      if (!me || busy) return;
+      let meta = null;
+      try { meta = JSON.parse(localStorage.getItem('sync_meta')); } catch (e) {}
+      if (meta && meta.user !== me.id) {
+        if (!warned) { warned = true; showToast('다른 계정의 기록이 있어 자동 저장을 멈췄어요'); }
+        return;
+      }
+      if (!pull && meta && same(snapshot(), meta.base)) return;
+      if (document.getElementById('sess-clock')?.offsetParent && pull) pull = false;
+      busy = true;
+      try {
+        const { data: row, error } = await db.from('backups').select('data').eq('user_id', me.id).maybeSingle();
+        if (error) return;
+        const local = snapshot();
+        const merged = mergeData(local, row ? row.data : {}, meta && row ? meta.base : null);
+        if (!row || !same(merged, row.data)) {
+          const res = await db.from('backups').upsert({ user_id: me.id, data: merged, updated_at: new Date().toISOString() });
+          if (res.error) return;
+        }
+        const changed = !same(local, merged);
+        // 운동 중에는 화면을 새로 고치지 않고 다음에 반영
+        if (changed && document.getElementById('sess-clock')?.offsetParent) return;
+        if (changed) {
+          Object.keys(local).forEach(k => { if (!(k in merged)) localStorage.removeItem(k); });
+          Object.entries(merged).forEach(([k, v]) => localStorage.setItem(k, v));
+        }
+        localStorage.setItem('sync_meta', JSON.stringify({ user: me.id, base: merged }));
+        if (changed) location.reload();
+      } finally { busy = false; }
+    }
+    setInterval(() => backup(false), 10000);
+    document.addEventListener('visibilitychange', () => backup(!document.hidden));
+
     db.auth.onAuthStateChange((_, session) => {
       const next = session ? session.user : null;
       const changed = (next && next.id) !== (me && me.id);
       me = next;
-      if (changed || !box.childElementCount) setTimeout(() => { render(); sync(); }, 0);
+      if (changed || !box.childElementCount) setTimeout(async () => { await backup(true); render(); sync(); }, 0);
     });
     setInterval(sync, 10000);
     document.addEventListener('visibilitychange', () => { sync(); if (!document.hidden && me && !box.contains(document.activeElement)) render(); });
