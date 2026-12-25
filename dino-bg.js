@@ -39,6 +39,59 @@
   }
   window.keyDinoFrame = keyOut;
 
+  // 테마 색은 바꾸되, 밝은 붉은색(자극 부위)은 원래 색 유지
+  function paint(img, filter) {
+    const deg = +((/hue-rotate\(([\d.]+)deg/.exec(filter) || [])[1] || 0);
+    if (!deg) return img;
+    const sat = +((/saturate\(([\d.]+)/.exec(filter) || [])[1] || 1);
+    const c = Math.cos(deg * Math.PI / 180), n = Math.sin(deg * Math.PI / 180), d = img.data;
+    const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const R = d[i], G = d[i + 1], B = d[i + 2];
+      const max = Math.max(R, G, B), diff = max - Math.min(R, G, B);
+      let keep = 0;
+      if (max === R && diff > 0) {
+        const h = 60 * (G - B) / diff; // 빨강 = 0도
+        keep = clamp((h + 75) / 25) * clamp((40 - h) / 14) * clamp((diff / max - 0.05) / 0.08) * clamp((max - 158) / 30);
+      }
+      if (keep === 1) continue;
+      const r = R * (.213 + c * .787 - n * .213) + G * (.715 - c * .715 - n * .715) + B * (.072 - c * .072 + n * .928);
+      const g = R * (.213 - c * .213 + n * .143) + G * (.715 + c * .285 + n * .14) + B * (.072 - c * .072 - n * .283);
+      const b = R * (.213 - c * .213 - n * .787) + G * (.715 - c * .715 + n * .715) + B * (.072 + c * .928 + n * .072);
+      const l = .213 * r + .715 * g + .072 * b, t = 1 - keep;
+      d[i] = R * keep + (l + (r - l) * sat) * t;
+      d[i + 1] = G * keep + (l + (g - l) * sat) * t;
+      d[i + 2] = B * keep + (l + (b - l) * sat) * t;
+    }
+    return img;
+  }
+  window.paintDino = paint;
+
+  // 목록의 미리보기 그림도 같은 방식으로 색 적용
+  const cache = {};
+  function tint(el) {
+    const src = el.dataset.src || el.getAttribute('src');
+    if (!src || !/dino_.*\.jpg/.test(src)) return;
+    el.style.filter = '';
+    const filter = getComputedStyle(el).filter, key = src + filter;
+    if (el.dataset.tint === key) { el.style.filter = 'none'; return; }
+    if (!/hue-rotate/.test(filter)) { delete el.dataset.tint; if (el.dataset.src) el.src = src; return; }
+    cache[key] = cache[key] || new Promise((ok, fail) => {
+      const im = new Image();
+      im.onload = () => {
+        const cv = document.createElement('canvas');
+        cv.width = 240; cv.height = Math.round(240 * im.height / im.width);
+        const x = cv.getContext('2d');
+        x.drawImage(im, 0, 0, cv.width, cv.height);
+        try { x.putImageData(paint(x.getImageData(0, 0, cv.width, cv.height), filter), 0, 0); ok(cv.toDataURL('image/jpeg', .85)); } catch (e) { fail(e); }
+      };
+      im.onerror = fail;
+      im.src = src;
+    });
+    cache[key].then(url => { el.dataset.src = src; el.dataset.tint = key; el.src = url; el.style.filter = 'none'; }, () => {});
+  }
+
   function attach(video) {
     if (video.dataset.keyed) return;
     video.dataset.keyed = '1';
@@ -50,22 +103,28 @@
     const tick = now => {
       if (!video.isConnected) return canvas.remove();
       requestAnimationFrame(tick);
+      const theme = document.documentElement.dataset.pastel || '';
+      if (theme !== canvas.dataset.theme) lastTime = -1; // 일시정지 중에도 색 갱신
       if (video.readyState < 2 || video.currentTime === lastTime || now - lastDraw < 40) return;
       lastTime = video.currentTime;
       lastDraw = now;
+      canvas.dataset.theme = theme;
       const w = Math.min(560, video.videoWidth), h = Math.round(w * video.videoHeight / video.videoWidth);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       Object.assign(canvas.style, { left: video.offsetLeft + 'px', top: video.offsetTop + 'px', width: video.offsetWidth + 'px', height: video.offsetHeight + 'px' });
       try {
         ctx.drawImage(video, 0, 0, w, h);
-        ctx.putImageData(keyOut(ctx.getImageData(0, 0, w, h)), 0, 0);
+        ctx.putImageData(paint(keyOut(ctx.getImageData(0, 0, w, h)), getComputedStyle(video).filter), 0, 0);
       } catch (e) { video.style.opacity = ''; canvas.remove(); video.isConnected && (lastTime = -1); return; }
-      canvas.style.filter = getComputedStyle(video).filter; // 테마 색 연동
       video.style.opacity = '0';
     };
     requestAnimationFrame(tick);
   }
-  const scan = () => document.querySelectorAll('video[src*="dino_"]').forEach(attach);
+  const scan = () => {
+    document.querySelectorAll('video[src*="dino_"]').forEach(attach);
+    document.querySelectorAll('img.dino-motion').forEach(tint);
+  };
   new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(scan).observe(document.documentElement, { attributes: true, attributeFilter: ['data-pastel'] });
   scan();
 })();
