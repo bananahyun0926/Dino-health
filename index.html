@@ -3835,6 +3835,23 @@ function previewBodyStats() {
   `).join('');
 }
 
+function saveInlineWeightAndRecalc() {
+  const input = document.getElementById('inline-body-weight');
+  const w = Number(input && input.value);
+  if (!Number.isFinite(w) || w < 30 || w > 250) {
+    showToast('체중(30~250kg)을 입력해 주세요');
+    if (input) input.focus();
+    return;
+  }
+  const prev = getBodyProfile() || {};
+  saveStorage('body_profile', { height: Number(prev.height) || 0, weight: w });
+  if (typeof renderBodyProfileRow === 'function') renderBodyProfileRow();
+  renderSession();
+  const det = document.querySelector('#view-session details.disclosure');
+  if (det) det.open = true;
+  showToast(`체중 ${w}kg 기준으로 시작 무게를 계산했어요`);
+}
+
 function saveBodyProfileOnly() {
   const h = Number(document.getElementById('body-height').value);
   const w = Number(document.getElementById('body-weight').value);
@@ -4350,6 +4367,12 @@ function renderSession() {
           <div class="coach-card" style="margin:0;">
             <div class="coach-headline">${escapeHtml(rec.headline)}</div>
             <div class="coach-reason">${escapeHtml(rec.reason)}</div>
+            ${!getBodyProfile() ? `
+              <div class="coach-meta-row" style="gap:8px;margin-top:10px;">
+                <input id="inline-body-weight" type="number" inputmode="decimal" min="30" max="250" step="0.5" placeholder="체중 (kg)" style="flex:1;min-width:0;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);color:var(--text);font-size:14px;font-weight:600;outline:none;">
+                <button class="pill-btn sm key" type="button" onclick="saveInlineWeightAndRecalc()">계산</button>
+              </div>
+            ` : ''}
             ${rec.canApply ? `
               <div class="coach-meta-row">
                 <span class="coach-target">추천값: ${rec.recWeight > 0 ? `${rec.recWeight}kg` : '맨몸'} × ${rec.recReps}회</span>
