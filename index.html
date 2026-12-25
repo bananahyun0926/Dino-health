@@ -4017,6 +4017,7 @@ function renderWorkout() {
             <svg class="glyph sm" aria-hidden="true"><use href="#glyph-plus"></use></svg>
             운동 직접 추가
           </button>
+          <button class="pill-btn" type="button" onclick="loadBig3Routine()">3대 운동 불러오기</button>
           <button class="pill-btn" type="button" onclick="openBodySheet()">초보자 루틴 보기</button>
         </div>
       </div>
@@ -4770,9 +4771,95 @@ function updateAddSummary() {
   el.textContent = name ? `${name} · ${sets}세트 · ${wLabel}` : `${sets}세트 · ${wLabel}`;
 }
 
+function getCustomExercises() {
+  try {
+    const arr = JSON.parse(localStorage.getItem('custom_exercises') || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+function saveCustomExercise(item) {
+  if (!item || !item.name) return;
+  const key = item.name.replace(/\s+/g, '').toLowerCase();
+  if (QUICK_EXERCISES.some(q => q.name.replace(/\s+/g, '').toLowerCase() === key)) return;
+  const list = getCustomExercises().filter(q => q.name.replace(/\s+/g, '').toLowerCase() !== key);
+  list.unshift({ name: item.name, part: item.part, equip: item.equip, sets: item.sets || 3, reps: item.reps || 10, custom: true });
+  try { localStorage.setItem('custom_exercises', JSON.stringify(list.slice(0, 100))); } catch (e) {}
+}
+function getAllCatalogExercises() {
+  return [...getCustomExercises(), ...QUICK_EXERCISES];
+}
+function smartAnalyzeExercise(rawName) {
+  const name = String(rawName || '').trim();
+  const s = name.toLowerCase().replace(/\s+/g, '');
+  let part = '전신', equip = '머신', sets = 3, reps = 10;
+  // 장비 추론
+  if (/맨몸|푸시업|푸쉬업|팔굽|풀업|턱걸이|친업|딥스|플랭크|크런치|레그레이즈|버피|런지|스텝업|브릿지|점프|bodyweight|pushup|pullup|dip|plank/.test(s)) equip = '맨몸';
+  else if (/케이블|페이스풀|푸시다운|푸쉬다운|크로스오버|cable|facepull|pushdown/.test(s)) equip = '케이블';
+  else if (/스미스|smith/.test(s)) equip = '머신';
+  else if (/덤벨|해머|고블릿|원암|dumbbell|db|hammer|goblet/.test(s)) equip = '덤벨';
+  else if (/바벨|데드|스쿼트|벤치프레스|오버헤드|밀리터리|티바|ez바|barbell|bb|deadlift|rdl|ohp/.test(s)) equip = '바벨';
+  else if (/케틀벨|kettlebell|kb/.test(s)) equip = '덤벨';
+  else if (/머신|프레스|핵스쿼트|레그익스|레그컬|펙덱|체스트프레스|랫풀|시티드|힙어덕|힙어브|어덕션|어브덕션|머신로우|machine|hack|pec/.test(s)) equip = '머신';
+  // 부위 추론
+  if (/벤치|체스트|가슴|플라이|펙덱|푸시업|푸쉬업|팔굽|딥스|크로스오버|chest|bench|fly|pec|pushup/.test(s)) { part = '가슴'; sets = 4; reps = /벤치/.test(s) ? 8 : 12; }
+  else if (/랫풀|풀업|턱걸이|친업|로우|데드|백익스|등|풀오버|페이스풀|티바|row|pull|lat|deadlift|back/.test(s)) { part = '등'; sets = 4; reps = /데드/.test(s) ? 6 : 10; }
+  else if (/스쿼트|레그|런지|힙쓰러스트|힙브릿지|힙어덕|힙어브|어덕션|어브덕션|카프|종아리|하체|둔근|햄스트링|대퇴|핵스쿼트|불가리안|글루트|squat|leg|lunge|hip|glute|calf|rdl|hamstring/.test(s)) { part = '하체'; sets = 4; reps = /스쿼트|데드/.test(s) ? 8 : 12; }
+  else if (/숄더|어깨|레터럴|사레레|전면|후면|오버헤드|밀리터리|아놀드|프런트레이즈|업라이트|슈러그|shoulder|ohp|lateral|raise|delt|shrug/.test(s)) { part = '어깨'; sets = 3; reps = /프레스|ohp|밀리터리/.test(s) ? 10 : 15; }
+  else if (/컬|이두|삼두|푸시다운|푸쉬다운|트라이셉|바이셉|익스텐션|스컬크러셔|킥백|해머|전완|curl|tricep|bicep|extension|skull/.test(s)) { part = '팔'; sets = 3; reps = 12; }
+  else if (/복근|코어|플랭크|크런치|레그레이즈|윗몸|사이드밴드|러시안|앱|abs|core|plank|crunch|situp/.test(s)) { part = '코어'; sets = 3; reps = 15; }
+  // 데드/스쿼트 세부 보정
+  if (/루마니안|스티프|rdl/.test(s)) part = '하체';
+  if (/머신/.test(s) && equip === '바벨') equip = '머신';
+  if (/덤벨/.test(s)) equip = '덤벨';
+  if (/케이블/.test(s)) equip = '케이블';
+  return { name, part, equip, sets, reps, motion: inferMotionType(name, part) };
+}
+function loadBig3Routine() {
+  const big3 = [
+    { name: '바벨 스쿼트', part: '하체', equip: '바벨', motion: 'squat', sets: 3, reps: 5 },
+    { name: '바벨 벤치프레스', part: '가슴', equip: '바벨', motion: 'bench', sets: 3, reps: 5 },
+    { name: '컨벤셔널 데드리프트', part: '등', equip: '바벨', motion: 'deadlift', sets: 3, reps: 5 }
+  ];
+  const log = getDayLog(selectedDate) || { sourceLabel: '내 루틴 · 3대 운동 기본 틀', completed: false, exercises: [] };
+  if (log.exercises.length > 0 && !confirm('기존 오늘 운동 아래에 3대 운동을 추가할까요?')) return;
+  for (const item of big3) {
+    const prev = findLastExerciseRecord(item.name, selectedDate);
+    const w = prev ? prev.weight : 0;
+    log.exercises.push({
+      name: item.name, part: item.part, equip: item.equip, tip: '', motion: item.motion,
+      sets: Array.from({ length: item.sets }, () => ({ weight: w, reps: item.reps, done: false }))
+    });
+  }
+  log.sourceLabel = '내 루틴 · 3대 운동 기본 틀';
+  log.completed = false;
+  saveDayLog(selectedDate, log);
+  renderWorkout();
+  showToast('3대 운동(스쿼트·벤치·데드) 기본 틀을 담았어요');
+}
+function seedDefaultBig3IfFirstRun() {
+  try {
+    if (localStorage.getItem('big3_seeded') === '1') return;
+    if (getAllLogDates().length > 0) { localStorage.setItem('big3_seeded', '1'); return; }
+    const todayKey = formatDate(new Date());
+    const log = {
+      sourceLabel: '내 루틴 · 3대 운동 기본 틀',
+      completed: false,
+      exercises: [
+        { name: '바벨 스쿼트', part: '하체', equip: '바벨', tip: '', motion: 'squat', sets: [{ weight: 0, reps: 5, done: false }, { weight: 0, reps: 5, done: false }, { weight: 0, reps: 5, done: false }] },
+        { name: '바벨 벤치프레스', part: '가슴', equip: '바벨', tip: '', motion: 'bench', sets: [{ weight: 0, reps: 5, done: false }, { weight: 0, reps: 5, done: false }, { weight: 0, reps: 5, done: false }] },
+        { name: '컨벤셔널 데드리프트', part: '등', equip: '바벨', motion: 'deadlift', tip: '', sets: [{ weight: 0, reps: 5, done: false }, { weight: 0, reps: 5, done: false }, { weight: 0, reps: 5, done: false }] }
+      ]
+    };
+    saveDayLog(todayKey, log);
+    localStorage.setItem('big3_seeded', '1');
+  } catch (e) {}
+}
+
 function renderAddCatalog() {
-  const q = (document.getElementById('add-search-input').value || '').trim().toLowerCase();
-  const filtered = QUICK_EXERCISES.filter(item => {
+  const rawQ = (document.getElementById('add-search-input').value || '').trim();
+  const q = rawQ.toLowerCase();
+  const allCatalog = getAllCatalogExercises();
+  const filtered = allCatalog.filter(item => {
     if (addPartFilter !== 'all' && item.part !== addPartFilter) return false;
     if (addEquipFilter !== 'all' && item.equip !== addEquipFilter) return false;
     if (q) {
@@ -4783,39 +4870,66 @@ function renderAddCatalog() {
   });
 
   const listEl = document.getElementById('add-catalog-list');
+  let autoHtml = '';
+  if (rawQ && !allCatalog.some(it => it.name.toLowerCase().replace(/\s+/g, '') === q.replace(/\s+/g, ''))) {
+    const ai = smartAnalyzeExercise(rawQ);
+    autoHtml = `
+      <button type="button" class="beg-item" style="width:100%;text-align:left;padding-right:6px;border:1.5px solid var(--key);" onclick="pickSmartExercise()">
+        <div class="beg-thumb">${getMotionSVG(getExerciseMediaKey(ai.name, ai.part, ai.motion))}</div>
+        <div class="beg-info">
+          <div class="beg-name">✨ "${escapeHtml(ai.name)}" 자동 인식 추가</div>
+          <div class="beg-desc">${escapeHtml(ai.part)} · ${escapeHtml(ai.equip)} · 추천 ${ai.sets}세트×${ai.reps}회 (내 목록에 저장)</div>
+        </div>
+        <span style="color:var(--key);font-size:16px;padding-left:6px;" aria-hidden="true">›</span>
+      </button>
+    `;
+  }
+
   if (filtered.length === 0) {
-    listEl.innerHTML = `<div class="bmi-card" style="text-align:center;"><div class="bmi-tip" style="margin:0;">조건에 맞는 운동이 없어요. 아래 <strong>직접 입력</strong>에서 바로 추가해 보세요!</div></div>`;
+    listEl.innerHTML = autoHtml || `<div class="bmi-card" style="text-align:center;"><div class="bmi-tip" style="margin:0;">조건에 맞는 운동이 없어요. 검색창에 운동 이름을 입력하면 자동으로 인식해 추가해요!</div></div>`;
     return;
   }
 
-  listEl.innerHTML = filtered.map(item => {
-    const origIdx = QUICK_EXERCISES.indexOf(item);
+  listEl.innerHTML = autoHtml + filtered.map((item, idx) => {
+    const customTag = item.custom ? ' · 내 운동' : '';
     return `
-      <button type="button" class="beg-item" style="width:100%;text-align:left;padding-right:6px;" onclick="pickQuickExercise(${origIdx})">
+      <button type="button" class="beg-item" style="width:100%;text-align:left;padding-right:6px;" onclick="pickCatalogExercise(${idx})">
         <div class="beg-thumb">${getMotionSVG(getExerciseMediaKey(item.name, item.part, item.motion || inferMotionType(item.name, item.part)))}</div>
         <div class="beg-info">
           <div class="beg-name">${escapeHtml(item.name)}</div>
-          <div class="beg-desc">${escapeHtml(item.part)} · ${escapeHtml(item.equip)}</div>
+          <div class="beg-desc">${escapeHtml(item.part)} · ${escapeHtml(item.equip)}${customTag}</div>
         </div>
         <span style="color:var(--faint);font-size:16px;padding-left:6px;" aria-hidden="true">›</span>
       </button>
     `;
   }).join('');
+  window._lastFilteredCatalog = filtered;
 }
 
-function pickQuickExercise(idx) {
-  const q = QUICK_EXERCISES[idx];
+function pickSmartExercise() {
+  const rawQ = (document.getElementById('add-search-input').value || '').trim();
+  if (!rawQ) return;
+  const ai = smartAnalyzeExercise(rawQ);
+  applyPickedExercise(ai);
+  showToast(`"${ai.name}" → ${ai.part} · ${ai.equip} 자동 인식!`);
+}
+function pickCatalogExercise(idx) {
+  const list = window._lastFilteredCatalog || [];
+  const q = list[idx];
   if (!q) return;
+  applyPickedExercise(q);
+}
+function applyPickedExercise(q) {
   document.getElementById('add-ex-name').value = q.name;
   document.getElementById('add-ex-part').value = q.part;
   document.getElementById('add-ex-equip').value = q.equip || '머신';
-  document.getElementById('add-ex-sets').value = q.sets;
+  document.getElementById('add-ex-sets').value = q.sets || 3;
   const isBodyweight = q.equip === '맨몸';
   const prev = findLastExerciseRecord(q.name, selectedDate);
   const weightInput = document.getElementById('add-ex-weight');
   weightInput.value = isBodyweight ? '0' : (prev ? prev.weight : '');
   weightInput.placeholder = '직접 입력';
-  document.getElementById('add-ex-reps').value = q.reps;
+  document.getElementById('add-ex-reps').value = q.reps || 10;
   syncAddEquipUI();
   const details = document.getElementById('add-custom-details');
   details.open = true;
@@ -4828,27 +4942,37 @@ function pickQuickExercise(idx) {
     }
   }, 80);
 }
+function pickQuickExercise(idx) {
+  const q = QUICK_EXERCISES[idx];
+  if (!q) return;
+  applyPickedExercise(q);
+}
 
 function confirmAddExercise() {
   const name = document.getElementById('add-ex-name').value.trim() || document.getElementById('add-search-input').value.trim();
   if (!name) { showToast('운동을 선택하거나 이름을 입력해 주세요'); return; }
-  const part = document.getElementById('add-ex-part').value;
-  const setCount = Math.max(1, Math.min(15, Number(document.getElementById('add-ex-sets').value) || 3));
-  const weight = Math.max(0, Number(document.getElementById('add-ex-weight').value) || 0);
-  const reps = Math.max(1, Number(document.getElementById('add-ex-reps').value) || 10);
+  const auto = smartAnalyzeExercise(name);
+  const part = document.getElementById('add-ex-part').value || auto.part;
+  const equip = document.getElementById('add-ex-equip').value || auto.equip;
+  const setCount = Math.max(1, Math.min(15, Number(document.getElementById('add-ex-sets').value) || auto.sets || 3));
+  const weight = equip === '맨몸' ? 0 : Math.max(0, Number(document.getElementById('add-ex-weight').value) || 0);
+  const reps = Math.max(1, Number(document.getElementById('add-ex-reps').value) || auto.reps || 10);
 
   const prev = findLastExerciseRecord(name, selectedDate);
-  const finalWeight = weight > 0 ? weight : (prev ? prev.weight : 0);
+  const finalWeight = equip === '맨몸' ? 0 : (weight > 0 ? weight : (prev ? prev.weight : 0));
   const motion = inferMotionType(name, part);
   const sets = Array.from({ length: setCount }, () => ({ weight: finalWeight, reps, done: false }));
 
+  // 앱에 없는 새 운동이면 내 커스텀 목록(custom_exercises)에 자동 저장
+  saveCustomExercise({ name, part, equip, sets: setCount, reps });
+
   const log = getDayLog(selectedDate) || { sourceLabel: '내 루틴', completed: false, exercises: [] };
-  log.exercises.push({ name, part, tip: '', motion, sets });
+  log.exercises.push({ name, part, equip, tip: '', motion, sets });
   log.completed = false;
   saveDayLog(selectedDate, log);
   closeSheet('sheet-add');
   renderWorkout();
-  showToast(`${name} 추가했어요`);
+  showToast(`${name} (${part} · ${equip}) 추가했어요`);
 }
 
 function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
@@ -5178,6 +5302,7 @@ function resetWeeklyPlan() {
 // Init
 applyTheme(getThemePref());
 applyPastel(getPastelPref());
+seedDefaultBig3IfFirstRun();
 renderProfileButton();
 renderWeeklySummary();
 renderWorkout();
