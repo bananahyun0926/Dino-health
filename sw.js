@@ -1,5 +1,5 @@
-const CACHE = 'ironlog-hd-v8';
-const CORE = ['./', './index.html', './social.js', './exercises.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'ironlog-hd-v9';
+const CORE = ['./', './index.html', './social.js', './exercises.js', './recommend.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).catch(() => {}).then(() => self.skipWaiting()));
