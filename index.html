@@ -2621,7 +2621,9 @@ const DINO_MEDIA = {
   db_rdl:            { webp: null, mp4: null, poster: 'dino_db_rdl.jpg' },
   db_overhead_ext:   { webp: null, mp4: null, poster: 'dino_db_overhead_ext.jpg' },
   cable_crunch:      { webp: null, mp4: null, poster: 'dino_cable_crunch.jpg' },
-  ab_crunch_machine: { webp: null, mp4: null, poster: 'dino_ab_crunch_machine.jpg' }
+  ab_crunch_machine: { webp: null, mp4: null, poster: 'dino_ab_crunch_machine.jpg' },
+  // ── 2026-12-26 스미스 머신 인클라인 프레스 (35° 인클라인 벤치 + 스미스 머신 가이드 레일, 5초 3회, 16:9) ──
+  smith_incline:     { webp: null, mp4: 'dino_smith_incline.mp4', poster: 'dino_smith_incline.jpg', label: '스미스 머신 인클라인 프레스' }
 };
 const DINO_ANIMATED = new Set(Object.keys(DINO_MEDIA));
 
@@ -2630,6 +2632,8 @@ function getExerciseMediaKey(name, part, motion) {
   // 0) 하체 고립(레그 익스텐션·레그 컬)은 이름의 '익스텐션/컬'에 끌려가지 않게 먼저 확정
   if (/레그 ?익스텐션|leg ?extension/.test(n)) return 'leg_ext';
   if (/레그 ?컬|leg ?curl/.test(n)) return 'leg_curl';
+  // 0.3) 2026-12-26 스미스 머신 인클라인 프레스 — '인클라인 바벨'(incline_bb)·'스미스 머신 벤치'(smith_press) 규칙보다 먼저 확정
+  if (/스미스|smith/.test(n) && /인클라인|incline/.test(n)) return 'smith_incline';
   // 0.4) 2026-12-25 장비 정확 매칭 13종 — 같은 동작이라도 장비(바벨/덤벨/머신/케이블/맨몸)가 다르면 아래 포괄 규칙에 잡히기 전에 먼저 확정
   if (/글루트 ?브릿지|glute ?bridge/.test(n)) return 'glute_bridge';
   if (/카프|calf/.test(n) && /맨몸|bodyweight|body ?weight|자체|bw/.test(n)) return 'bw_calf_raise';
