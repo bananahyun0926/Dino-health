@@ -2304,7 +2304,8 @@ body { word-break: keep-all; overflow-wrap: break-word; }
         <div class="demo-stage" style="margin-bottom:8px;">
           <div id="add-preview-media" class="demo-canvas" style="height:240px;"></div>
         </div>
-        <div id="add-preview-name" style="font-size:20px;font-weight:800;letter-spacing:-0.02em;text-align:center;margin-bottom:4px;"></div>
+        <div id="add-preview-name" style="font-size:20px;font-weight:800;letter-spacing:-0.02em;text-align:center;margin-bottom:6px;"></div>
+        <div id="add-preview-variants" class="filter-row" style="justify-content:center;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
       </div>
       <div id="add-browse-wrap">
       <div class="field" style="margin-bottom:10px;">
@@ -4940,9 +4941,13 @@ function renderAddCatalog() {
   const allCatalog = getAllCatalogExercises();
   const filtered = allCatalog.filter(item => {
     if (addPartFilter !== 'all' && item.part !== addPartFilter) return false;
-    if (addEquipFilter !== 'all' && item.equip !== addEquipFilter) return false;
+    if (addEquipFilter !== 'all') {
+      const hasVar = Array.isArray(item.variants) && item.variants.some(v => v.equip === addEquipFilter);
+      if (item.equip !== addEquipFilter && !hasVar) return false;
+    }
     if (q) {
-      const hay = `${item.name} ${item.part} ${item.equip}`.toLowerCase();
+      const vNames = Array.isArray(item.variants) ? item.variants.map(v => `${v.label} ${v.name} ${v.equip}`).join(' ') : '';
+      const hay = `${item.name} ${item.part} ${item.equip} ${vNames}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -5007,24 +5012,18 @@ function closeAddPreview() {
   if (browse) browse.style.display = '';
   const media = document.getElementById('add-preview-media');
   if (media) media.innerHTML = '';
+  const vars = document.getElementById('add-preview-variants');
+  if (vars) vars.innerHTML = '';
+  window._currentPreviewGroup = null;
 }
-function showAddPreview(q) {
-  const prev = document.getElementById('add-preview-panel');
-  const browse = document.getElementById('add-browse-wrap');
-  const media = document.getElementById('add-preview-media');
-  const nameEl = document.getElementById('add-preview-name');
-  const metaEl = document.getElementById('add-preview-meta');
-  if (!prev || !browse || !media) return;
-  const key = getExerciseMediaKey(q.name, q.part, guessMotionType(q.name, q.part));
-  media.innerHTML = getDemoMedia(key);
-  if (nameEl) nameEl.textContent = q.name;
-  if (metaEl) metaEl.textContent = `${q.part} · ${q.equip || '머신'}`;
-  browse.style.display = 'none';
-  prev.style.display = '';
-  const body = document.querySelector('#sheet-add .sheet-body');
-  if (body) body.scrollTop = 0;
+function selectPreviewVariant(vIdx) {
+  const grp = window._currentPreviewGroup;
+  if (!grp || !Array.isArray(grp.variants) || !grp.variants[vIdx]) return;
+  const v = grp.variants[vIdx];
+  const merged = { name: v.name, part: grp.part, equip: v.equip, sets: grp.sets || 3, reps: v.reps || grp.reps || 10 };
+  applyVariantToPreview(merged, grp, vIdx);
 }
-function applyPickedExercise(q) {
+function applyVariantToPreview(q, grp, activeIdx) {
   document.getElementById('add-ex-name').value = q.name;
   document.getElementById('add-ex-part').value = q.part;
   document.getElementById('add-ex-equip').value = q.equip || '머신';
@@ -5037,6 +5036,48 @@ function applyPickedExercise(q) {
   document.getElementById('add-ex-reps').value = q.reps || 10;
   syncAddEquipUI();
   updateAddSummary();
+
+  const media = document.getElementById('add-preview-media');
+  const nameEl = document.getElementById('add-preview-name');
+  const metaEl = document.getElementById('add-preview-meta');
+  const varsEl = document.getElementById('add-preview-variants');
+  const key = getExerciseMediaKey(q.name, q.part, guessMotionType(q.name, q.part));
+  if (media) media.innerHTML = getDemoMedia(key);
+  if (nameEl) nameEl.textContent = q.name;
+  if (metaEl) metaEl.textContent = `${q.part} · ${q.equip || '머신'}`;
+  if (varsEl) {
+    if (grp && Array.isArray(grp.variants) && grp.variants.length > 1) {
+      varsEl.innerHTML = grp.variants.map((v, i) =>
+        `<button class="chip${i === activeIdx ? ' active' : ''}" type="button" onclick="selectPreviewVariant(${i})">${escapeHtml(v.label)}</button>`
+      ).join('');
+    } else {
+      varsEl.innerHTML = '';
+    }
+  }
+}
+function showAddPreview(q) {
+  const prev = document.getElementById('add-preview-panel');
+  const browse = document.getElementById('add-browse-wrap');
+  if (!prev || !browse) return;
+  window._currentPreviewGroup = q;
+  let initialIdx = 0;
+  if (Array.isArray(q.variants) && q.variants.length) {
+    if (addEquipFilter !== 'all') {
+      const m = q.variants.findIndex(v => v.equip === addEquipFilter);
+      if (m >= 0) initialIdx = m;
+    }
+    const v = q.variants[initialIdx];
+    const merged = { name: v.name, part: q.part, equip: v.equip, sets: q.sets || 3, reps: v.reps || q.reps || 10 };
+    applyVariantToPreview(merged, q, initialIdx);
+  } else {
+    applyVariantToPreview(q, null, -1);
+  }
+  browse.style.display = 'none';
+  prev.style.display = '';
+  const body = document.querySelector('#sheet-add .sheet-body');
+  if (body) body.scrollTop = 0;
+}
+function applyPickedExercise(q) {
   showAddPreview(q);
   const details = document.getElementById('add-custom-details');
   if (details) details.open = false;
