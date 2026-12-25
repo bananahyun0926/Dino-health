@@ -4017,7 +4017,6 @@ function renderWorkout() {
             <svg class="glyph sm" aria-hidden="true"><use href="#glyph-plus"></use></svg>
             운동 직접 추가
           </button>
-          <button class="pill-btn" type="button" onclick="loadBig3Routine()">3대 운동 불러오기</button>
           <button class="pill-btn" type="button" onclick="openBodySheet()">초보자 루틴 보기</button>
         </div>
       </div>
@@ -5323,7 +5322,6 @@ function resetWeeklyPlan() {
 // Init
 applyTheme(getThemePref());
 applyPastel(getPastelPref());
-seedDefaultBig3IfFirstRun();
 renderProfileButton();
 renderWeeklySummary();
 renderWorkout();
