@@ -18,6 +18,12 @@ function mergeData(local, remote, base) {
   const KEY = 'sb_publishable__5fsVD9Qb0rLcvoTetm4WA_tgBVlaHM';   // anon(publishable) key. service_role 키는 절대 넣지 마세요.
   if (!URL_ || !KEY) return;
 
+  const invite = new URLSearchParams(location.search).get('friend');
+  if (invite && /^[0-9a-f]{10}$/i.test(invite)) {
+    localStorage.setItem('pending_friend', invite);
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+
   const lib = document.createElement('script');
   lib.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
   lib.onload = start;
@@ -30,6 +36,7 @@ function mergeData(local, remote, base) {
     const box = document.createElement('div');
     box.style.cssText = 'margin-top:16px;font-size:13px;display:grid;gap:8px';
     anchor.after(box);
+    if (localStorage.getItem('pending_friend')) setTimeout(openProfileSheet, 300);
     let me = null, lastSent = '';
 
     const el = (tag, text, onclick) => {
@@ -54,7 +61,9 @@ function mergeData(local, remote, base) {
       if (!error) lastSent = sig;
     }
 
+    let renderId = 0;
     async function render() {
+      const id = ++renderId;
       box.replaceChildren(el('b', '온라인 친구'));
       if (!me) {
         for (const [provider, label] of [['google', '구글로 로그인'], ['kakao', '카카오로 로그인']])
@@ -66,6 +75,7 @@ function mergeData(local, remote, base) {
         db.from('friendships').select('*'),
         db.from('daily_logs').select('*').eq('day', today())
       ]);
+      if (id !== renderId) return;
       const people = check(p) || [], links = check(f) || [], logs = check(l) || [];
       const mine = people.find(x => x.id === me.id);
       if (mine) box.append(el('div', `내 초대 코드: ${mine.code}`));
@@ -82,6 +92,28 @@ function mergeData(local, remote, base) {
         }
         render();
       }));
+
+      if (mine) box.append(el('button', '초대 링크 보내기', async () => {
+        const url = `${location.origin}${location.pathname}?friend=${mine.code}`;
+        try {
+          if (navigator.share) await navigator.share({ title: '운동 친구 초대', url });
+          else {
+            await navigator.clipboard.writeText(url);
+            showToast('초대 링크를 복사했어요');
+          }
+        } catch (e) {}
+      }));
+
+      const pending = localStorage.getItem('pending_friend');
+      if (pending && mine && pending !== mine.code)
+        box.append(el('button', '초대받은 친구에게 요청 보내기', async () => {
+          const msg = check(await db.rpc('request_friend', { friend_code: pending }));
+          if (msg) {
+            localStorage.removeItem('pending_friend');
+            showToast(msg);
+            render();
+          }
+        }));
 
       const input = el('input');
       input.className = 'text-input';
