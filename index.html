@@ -283,14 +283,15 @@
   color: var(--accent);
 }
 
-/* Sync buff dinosaur color with selected pastel theme (brightness/contrast pushes near-white bg to pure white so multiply makes bg invisible) */
-:root[data-pastel="red"] .dino-motion, :root[data-pastel="red"] .dino-video { filter: hue-rotate(192deg) saturate(1.12) brightness(1.07) contrast(1.08); }
-:root[data-pastel="orange"] .dino-motion, :root[data-pastel="orange"] .dino-video { filter: hue-rotate(225deg) saturate(1.15) brightness(1.07) contrast(1.08); }
-:root[data-pastel="yellow"] .dino-motion, :root[data-pastel="yellow"] .dino-video { filter: hue-rotate(258deg) saturate(1.10) brightness(1.07) contrast(1.08); }
-:root[data-pastel="green"] .dino-motion, :root[data-pastel="green"] .dino-video { filter: brightness(1.07) contrast(1.08); }
-:root[data-pastel="blue"] .dino-motion, :root[data-pastel="blue"] .dino-video { filter: hue-rotate(48deg) saturate(1.08) brightness(1.07) contrast(1.08); }
-:root[data-pastel="indigo"] .dino-motion, :root[data-pastel="indigo"] .dino-video { filter: hue-rotate(78deg) saturate(1.05) brightness(1.07) contrast(1.08); }
-:root[data-pastel="purple"] .dino-motion, :root[data-pastel="purple"] .dino-video { filter: hue-rotate(115deg) saturate(1.10) brightness(1.07) contrast(1.08); }
+/* Sync buff dinosaur color with selected pastel theme (hue only — every video/poster background is now pure #FFFFFF,
+   so the old brightness(1.07) contrast(1.08) boost is gone; it was blowing chest/shoulder highlights into white patches) */
+:root[data-pastel="red"] .dino-motion, :root[data-pastel="red"] .dino-video { filter: hue-rotate(192deg) saturate(1.12); }
+:root[data-pastel="orange"] .dino-motion, :root[data-pastel="orange"] .dino-video { filter: hue-rotate(225deg) saturate(1.15); }
+:root[data-pastel="yellow"] .dino-motion, :root[data-pastel="yellow"] .dino-video { filter: hue-rotate(258deg) saturate(1.10); }
+:root[data-pastel="green"] .dino-motion, :root[data-pastel="green"] .dino-video { filter: none; }
+:root[data-pastel="blue"] .dino-motion, :root[data-pastel="blue"] .dino-video { filter: hue-rotate(48deg) saturate(1.08); }
+:root[data-pastel="indigo"] .dino-motion, :root[data-pastel="indigo"] .dino-video { filter: hue-rotate(78deg) saturate(1.05); }
+:root[data-pastel="purple"] .dino-motion, :root[data-pastel="purple"] .dino-video { filter: hue-rotate(115deg) saturate(1.10); }
 :root[data-theme="dark"] .dino-motion, :root[data-theme="dark"] .dino-video { filter: none; }
 :root[data-theme="dark"][data-pastel="red"] .dino-motion, :root[data-theme="dark"][data-pastel="red"] .dino-video { filter: hue-rotate(192deg) saturate(1.12); }
 :root[data-theme="dark"][data-pastel="orange"] .dino-motion, :root[data-theme="dark"][data-pastel="orange"] .dino-video { filter: hue-rotate(225deg) saturate(1.15); }
@@ -1056,10 +1057,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   border-radius: 0;
   display: block;
   background: transparent;
-  filter: brightness(1.07) contrast(1.08);
   mix-blend-mode: multiply;
-  -webkit-mask-image: radial-gradient(ellipse 92% 92% at 50% 50%, #000 78%, transparent 100%);
-  mask-image: radial-gradient(ellipse 92% 92% at 50% 50%, #000 78%, transparent 100%);
 }
 .demo-canvas img.dino-motion {
   width: 100%;
@@ -1069,11 +1067,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   animation: dinoLift 2.2s ease-in-out infinite;
   user-select: none;
   -webkit-user-drag: none;
-  filter: brightness(1.07) contrast(1.08);
   mix-blend-mode: multiply;
 }
 :root[data-theme="dark"] .demo-canvas {
-  background: #F1F2ED;
+  background: #FFFFFF;
   border-radius: 16px;
 }
 :root[data-theme="dark"] .demo-canvas img.dino-video,
@@ -1090,7 +1087,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .beg-thumb img.dino-motion {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
   user-select: none;
   -webkit-user-drag: none;
@@ -2556,8 +2553,9 @@ function inferMotionType(name, part) {
 }
 
 // 장비별 정확 매칭: 운동 이름 → 48종 근육 공룡 미디어 키
-// (모든 키에 720p .jpg 포스터가 있고, 3초 루프 .mp4 애니메이션 키는 DINO_ANIMATED 에 들어 있음)
-// 2026-12-25 신규 16종은 순백(#FFFFFF) 배경 + multiply 블렌드로 카드에 배경 박스 없이 녹아듦
+// (모든 키에 720p+ .jpg 포스터가 있고, 루프 .mp4 애니메이션 키는 DINO_ANIMATED 에 들어 있음)
+// 2026-12-25 전 영상 재처리: 순백(#FFFFFF) 누끼 + 상하좌우 7.6% 이상 여백(머리·발 잘림 없음), 신규 영상은 4초 루프
+// multiply 블렌드 + 순백 배경이라 카드에 배경 박스 없이 녹아듦
 const DINO_MEDIA = {
   bench:          { webp: 'dino_bench.webp', mp4: 'dino_bench.mp4',          poster: 'dino_bench.jpg' },
   squat:          { webp: 'dino_squat.webp', mp4: 'dino_squat.mp4',          poster: 'dino_squat.jpg' },
@@ -2607,7 +2605,22 @@ const DINO_MEDIA = {
   russian_twist:     { webp: 'dino_russian_twist.webp', mp4: 'dino_russian_twist.mp4', poster: 'dino_russian_twist.jpg' },
   kettlebell_swing:  { webp: 'dino_kettlebell_swing.webp', mp4: 'dino_kettlebell_swing.mp4', poster: 'dino_kettlebell_swing.jpg' },
   burpee:            { webp: 'dino_burpee.webp', mp4: 'dino_burpee.mp4', poster: 'dino_burpee.jpg' },
-  tbar_row:          { webp: 'dino_tbar_row.webp', mp4: 'dino_tbar_row.mp4', poster: 'dino_tbar_row.jpg' }
+  tbar_row:          { webp: 'dino_tbar_row.webp', mp4: 'dino_tbar_row.mp4', poster: 'dino_tbar_row.jpg' },
+  // ── 2026-12-25 장비 정확 매칭 신규 13종 ──
+  // mp4 가 있는 키만 영상 재생, mp4: null 인 키는 정확한 장비의 포스터(정지 이미지 + dinoLift)로 폴백 — 사용량 한도 회복 후 영상으로 교체
+  glute_bridge:      { webp: null, mp4: 'dino_glute_bridge.mp4', poster: 'dino_glute_bridge.jpg' },
+  bw_calf_raise:     { webp: null, mp4: 'dino_bw_calf_raise.mp4', poster: 'dino_bw_calf_raise.jpg' },
+  cable_lateral:     { webp: null, mp4: null, poster: 'dino_cable_lateral.jpg' },
+  bb_shrug:          { webp: null, mp4: null, poster: 'dino_bb_shrug.jpg' },
+  preacher_machine:  { webp: null, mp4: null, poster: 'dino_preacher_machine.jpg' },
+  bw_bulgarian:      { webp: null, mp4: null, poster: 'dino_bw_bulgarian.jpg' },
+  db_bench:          { webp: null, mp4: null, poster: 'dino_db_bench.jpg' },
+  incline_bb:        { webp: null, mp4: null, poster: 'dino_incline_bb.jpg' },
+  cable_fly:         { webp: null, mp4: null, poster: 'dino_cable_fly.jpg' },
+  db_rdl:            { webp: null, mp4: null, poster: 'dino_db_rdl.jpg' },
+  db_overhead_ext:   { webp: null, mp4: null, poster: 'dino_db_overhead_ext.jpg' },
+  cable_crunch:      { webp: null, mp4: null, poster: 'dino_cable_crunch.jpg' },
+  ab_crunch_machine: { webp: null, mp4: null, poster: 'dino_ab_crunch_machine.jpg' }
 };
 const DINO_ANIMATED = new Set(Object.keys(DINO_MEDIA));
 
@@ -2616,6 +2629,20 @@ function getExerciseMediaKey(name, part, motion) {
   // 0) 하체 고립(레그 익스텐션·레그 컬)은 이름의 '익스텐션/컬'에 끌려가지 않게 먼저 확정
   if (/레그 ?익스텐션|leg ?extension/.test(n)) return 'leg_ext';
   if (/레그 ?컬|leg ?curl/.test(n)) return 'leg_curl';
+  // 0.4) 2026-12-25 장비 정확 매칭 13종 — 같은 동작이라도 장비(바벨/덤벨/머신/케이블/맨몸)가 다르면 아래 포괄 규칙에 잡히기 전에 먼저 확정
+  if (/글루트 ?브릿지|glute ?bridge/.test(n)) return 'glute_bridge';
+  if (/카프|calf/.test(n) && /맨몸|bodyweight|body ?weight|자체|bw/.test(n)) return 'bw_calf_raise';
+  if (/레터럴|사레레|lateral/.test(n) && /케이블|cable/.test(n)) return 'cable_lateral';
+  if (/슈러그|shrug/.test(n) && /바벨|barbell/.test(n)) return 'bb_shrug';
+  if (/프리처|preacher/.test(n) && /머신|machine/.test(n)) return 'preacher_machine';
+  if (/불가리안|bulgarian/.test(n) && /맨몸|bodyweight|body ?weight|bw/.test(n)) return 'bw_bulgarian';
+  if (/벤치 ?프레스|bench ?press/.test(n) && /덤벨|dumbbell/.test(n)) return 'db_bench';
+  if (/인클라인|incline/.test(n) && /바벨|barbell/.test(n)) return 'incline_bb';
+  if (/플라이|fly/.test(n) && /케이블|cable/.test(n)) return 'cable_fly';
+  if (/루마니안|rdl|데드리프트|deadlift/.test(n) && /덤벨|dumbbell/.test(n)) return 'db_rdl';
+  if (/오버헤드.*익스텐션|overhead.*ext/.test(n) && /덤벨|dumbbell/.test(n)) return 'db_overhead_ext';
+  if (/크런치|crunch/.test(n) && /케이블|cable/.test(n)) return 'cable_crunch';
+  if (/크런치|crunch/.test(n) && /머신|machine|앱|ab ?crunch/.test(n)) return 'ab_crunch_machine';
   // 0.5) 2026-12-25 신규 16종 — 아래 기존 규칙(컬·익스텐션·펙덱·플라이·로우·스쿼트 등)에 먼저 잡히지 않게 앞에서 확정
   if (/힙 ?쓰러스트|hip ?thrust|글루트 ?브릿지|glute ?bridge/.test(n)) return 'hip_thrust';
   if (/불가리안|bulgarian/.test(n)) return 'bulgarian';
