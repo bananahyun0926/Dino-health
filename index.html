@@ -2300,12 +2300,12 @@ body { word-break: keep-all; overflow-wrap: break-word; }
         <div class="disc-body">
           <div class="field">
             <label for="add-ex-name">운동 이름</label>
-            <input id="add-ex-name" class="text-input" type="text" placeholder="예: 벤치프레스, 렛풀다운" oninput="updateAddSummary()">
+            <input id="add-ex-name" class="text-input" type="text" placeholder="예: 벤치프레스, 렛풀다운" oninput="autoClassify(); updateAddSummary()">
           </div>
           <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <div>
               <label for="add-ex-part">부위</label>
-              <select id="add-ex-part" class="select-input">
+              <select id="add-ex-part" class="select-input" onchange="addManual = true">
                 <option value="가슴">가슴</option>
                 <option value="등">등</option>
                 <option value="하체">하체</option>
@@ -2317,7 +2317,7 @@ body { word-break: keep-all; overflow-wrap: break-word; }
             </div>
             <div>
               <label for="add-ex-equip">장비</label>
-              <select id="add-ex-equip" class="select-input" onchange="syncAddEquipUI()">
+              <select id="add-ex-equip" class="select-input" onchange="addManual = true; syncAddEquipUI()">
                 <option value="머신">머신</option>
                 <option value="덤벨">덤벨</option>
                 <option value="바벨">바벨</option>
@@ -4709,6 +4709,7 @@ function finishWorkout() {
 
 // Add Exercise Sheet with Part & Equipment Filters
 function openAddSheet() {
+  addManual = false;
   addPartFilter = 'all';
   addEquipFilter = 'all';
   document.getElementById('add-search-input').value = '';
@@ -4771,6 +4772,24 @@ function updateAddSummary() {
   el.textContent = name ? `${name} · ${sets}세트 · ${wLabel}` : `${sets}세트 · ${wLabel}`;
 }
 
+let addManual = false;
+function autoClassify() {
+  if (addManual) return;
+  const raw = (document.getElementById('add-ex-name').value || '').trim();
+  if (!raw) return;
+  const ai = smartAnalyzeExercise(raw);
+  document.getElementById('add-ex-part').value = ai.part;
+  document.getElementById('add-ex-equip').value = ai.equip;
+  syncAddEquipUI();
+}
+function removeCustomExercise(event, name) {
+  event.stopPropagation();
+  const key = String(name || '').replace(/\s+/g, '').toLowerCase();
+  const list = getCustomExercises().filter(q => q.name.replace(/\s+/g, '').toLowerCase() !== key);
+  try { localStorage.setItem('custom_exercises', JSON.stringify(list)); } catch (e) {}
+  renderAddCatalog();
+  showToast('내 목록에서 삭제했어요 (지난 기록은 유지돼요)');
+}
 function getCustomExercises() {
   try {
     const arr = JSON.parse(localStorage.getItem('custom_exercises') || '[]');
@@ -4892,6 +4911,7 @@ function renderAddCatalog() {
 
   listEl.innerHTML = autoHtml + filtered.map((item, idx) => {
     const customTag = item.custom ? ' · 내 운동' : '';
+    const delBtn = item.custom ? `<span role="button" tabindex="0" style="padding:10px;font-size:12px;color:var(--faint);" onclick="removeCustomExercise(event, '${escapeHtml(item.name).replace(/'/g, '&#39;')}')">삭제</span>` : '';
     return `
       <button type="button" class="beg-item" style="width:100%;text-align:left;padding-right:6px;" onclick="pickCatalogExercise(${idx})">
         <div class="beg-thumb">${getMotionSVG(getExerciseMediaKey(item.name, item.part, item.motion || inferMotionType(item.name, item.part)))}</div>
@@ -4899,6 +4919,7 @@ function renderAddCatalog() {
           <div class="beg-name">${escapeHtml(item.name)}</div>
           <div class="beg-desc">${escapeHtml(item.part)} · ${escapeHtml(item.equip)}${customTag}</div>
         </div>
+        ${delBtn}
         <span style="color:var(--faint);font-size:16px;padding-left:6px;" aria-hidden="true">›</span>
       </button>
     `;
