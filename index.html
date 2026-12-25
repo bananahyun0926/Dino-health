@@ -283,14 +283,21 @@
   color: var(--accent);
 }
 
-/* Sync buff dinosaur color with selected pastel theme */
-:root[data-pastel="red"] .dino-motion, :root[data-pastel="red"] .dino-video { filter: hue-rotate(192deg) saturate(1.12); }
-:root[data-pastel="orange"] .dino-motion, :root[data-pastel="orange"] .dino-video { filter: hue-rotate(225deg) saturate(1.15); }
-:root[data-pastel="yellow"] .dino-motion, :root[data-pastel="yellow"] .dino-video { filter: hue-rotate(258deg) saturate(1.10); }
-:root[data-pastel="green"] .dino-motion, :root[data-pastel="green"] .dino-video { filter: none; }
-:root[data-pastel="blue"] .dino-motion, :root[data-pastel="blue"] .dino-video { filter: hue-rotate(48deg) saturate(1.08); }
-:root[data-pastel="indigo"] .dino-motion, :root[data-pastel="indigo"] .dino-video { filter: hue-rotate(78deg) saturate(1.05); }
-:root[data-pastel="purple"] .dino-motion, :root[data-pastel="purple"] .dino-video { filter: hue-rotate(115deg) saturate(1.10); }
+/* Sync buff dinosaur color with selected pastel theme (brightness/contrast pushes near-white bg to pure white so multiply makes bg invisible) */
+:root[data-pastel="red"] .dino-motion, :root[data-pastel="red"] .dino-video { filter: hue-rotate(192deg) saturate(1.12) brightness(1.07) contrast(1.08); }
+:root[data-pastel="orange"] .dino-motion, :root[data-pastel="orange"] .dino-video { filter: hue-rotate(225deg) saturate(1.15) brightness(1.07) contrast(1.08); }
+:root[data-pastel="yellow"] .dino-motion, :root[data-pastel="yellow"] .dino-video { filter: hue-rotate(258deg) saturate(1.10) brightness(1.07) contrast(1.08); }
+:root[data-pastel="green"] .dino-motion, :root[data-pastel="green"] .dino-video { filter: brightness(1.07) contrast(1.08); }
+:root[data-pastel="blue"] .dino-motion, :root[data-pastel="blue"] .dino-video { filter: hue-rotate(48deg) saturate(1.08) brightness(1.07) contrast(1.08); }
+:root[data-pastel="indigo"] .dino-motion, :root[data-pastel="indigo"] .dino-video { filter: hue-rotate(78deg) saturate(1.05) brightness(1.07) contrast(1.08); }
+:root[data-pastel="purple"] .dino-motion, :root[data-pastel="purple"] .dino-video { filter: hue-rotate(115deg) saturate(1.10) brightness(1.07) contrast(1.08); }
+:root[data-theme="dark"] .dino-motion, :root[data-theme="dark"] .dino-video { filter: none; }
+:root[data-theme="dark"][data-pastel="red"] .dino-motion, :root[data-theme="dark"][data-pastel="red"] .dino-video { filter: hue-rotate(192deg) saturate(1.12); }
+:root[data-theme="dark"][data-pastel="orange"] .dino-motion, :root[data-theme="dark"][data-pastel="orange"] .dino-video { filter: hue-rotate(225deg) saturate(1.15); }
+:root[data-theme="dark"][data-pastel="yellow"] .dino-motion, :root[data-theme="dark"][data-pastel="yellow"] .dino-video { filter: hue-rotate(258deg) saturate(1.10); }
+:root[data-theme="dark"][data-pastel="blue"] .dino-motion, :root[data-theme="dark"][data-pastel="blue"] .dino-video { filter: hue-rotate(48deg) saturate(1.08); }
+:root[data-theme="dark"][data-pastel="indigo"] .dino-motion, :root[data-theme="dark"][data-pastel="indigo"] .dino-video { filter: hue-rotate(78deg) saturate(1.05); }
+:root[data-theme="dark"][data-pastel="purple"] .dino-motion, :root[data-theme="dark"][data-pastel="purple"] .dino-video { filter: hue-rotate(115deg) saturate(1.10); }
 
 /* Weekly routine split sheet & check banner */
 .weekly-grid {
@@ -978,29 +985,29 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   color: #FFFFFF;
 }
 
-/* Animated GIF-like stage */
+/* Animated GIF-like stage — seamless, no separate background rectangle behind Dino */
 .demo-stage {
-  background: var(--demo-bg);
+  background: transparent;
   border-radius: 18px;
-  padding: 12px 12px 10px;
+  padding: 4px 0 8px;
   position: relative;
-  overflow: hidden;
-  margin-bottom: 14px;
+  overflow: visible;
+  margin-bottom: 12px;
 }
 .demo-stage .demo-badge {
-  background: #FFFFFF;
-  color: #111214;
+  background: var(--fill);
+  color: var(--text);
 }
 .demo-stage .pill-btn.sm {
-  background: #FFFFFF;
-  color: #111214;
+  background: var(--fill);
+  color: var(--text);
 }
 .demo-stage .phase-step {
-  background: #FFFFFF;
-  color: #5C626B;
+  background: var(--fill);
+  color: var(--text-sub);
 }
 .demo-stage .phase-step strong {
-  color: #111214;
+  color: var(--text);
 }
 .demo-stage-top {
   display: flex;
@@ -1033,30 +1040,48 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 .demo-canvas {
   width: 100%;
-  height: 216px;
+  height: 224px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   border-radius: 14px;
+  background: transparent;
 }
 .demo-canvas img.dino-video,
 .demo-canvas video.dino-video {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 14px;
+  border-radius: 0;
   display: block;
   background: transparent;
+  filter: brightness(1.07) contrast(1.08);
+  mix-blend-mode: multiply;
+  -webkit-mask-image: radial-gradient(ellipse 92% 92% at 50% 50%, #000 78%, transparent 100%);
+  mask-image: radial-gradient(ellipse 92% 92% at 50% 50%, #000 78%, transparent 100%);
 }
 .demo-canvas img.dino-motion {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 14px;
+  border-radius: 0;
   animation: dinoLift 2.2s ease-in-out infinite;
   user-select: none;
   -webkit-user-drag: none;
+  filter: brightness(1.07) contrast(1.08);
+  mix-blend-mode: multiply;
+}
+:root[data-theme="dark"] .demo-canvas {
+  background: #F1F2ED;
+  border-radius: 16px;
+}
+:root[data-theme="dark"] .demo-canvas img.dino-video,
+:root[data-theme="dark"] .demo-canvas video.dino-video,
+:root[data-theme="dark"] .demo-canvas img.dino-motion {
+  mix-blend-mode: normal;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 .paused .demo-canvas img.dino-motion {
   animation-play-state: paused !important;
