@@ -2665,6 +2665,7 @@ function getExerciseMediaKey(name, part, motion) {
   if (/펙덱|pec ?deck/.test(n)) return 'pec_deck';
   if (/플라이|fly/.test(n)) return /리어|후면|rear/.test(n) ? 'lateral' : 'fly';
   // 3) 스미스머신 (세로 레일)
+  if (/스미스|smith/.test(n) && /오버헤드|숄더|밀리터리|ohp|shoulder/.test(n)) return 'ohp_bb';
   if (/스미스|smith/.test(n)) return 'smith_press';
   // 4) 가슴 프레스 계열
   if (/인클라인 ?덤벨 ?프레스/.test(n)) return 'incline_db';
@@ -2674,7 +2675,7 @@ function getExerciseMediaKey(name, part, motion) {
   if (/벤치 ?프레스|인클라인 ?바벨|클로즈 ?그립|디클라인|bench ?press/.test(n)) return 'bench';
   // 5) 등
   if (/풀업|친업|턱걸이|pull-?up|chin-?up/.test(n)) return 'pullup';
-  if (/랫 ?풀다운|lat ?pull/.test(n)) return 'pulldown';
+  if (/암 ?풀다운|스트레이트 ?암|straight-?arm|랫 ?풀다운|lat ?pull/.test(n)) return 'pulldown';
   if (/원암|원 ?암|덤벨 ?로우|one-?arm/.test(n)) return 'db_row';
   if (/바벨 ?로우|벤트오버|티바|t-?bar/.test(n)) return 'bb_row';
   if (/로우|row/.test(n)) return 'row';
@@ -2690,6 +2691,7 @@ function getExerciseMediaKey(name, part, motion) {
   if (/오버헤드/.test(n) && /바벨/.test(n) || /바벨 ?오버헤드|밀리터리|오버헤드 ?프레스|ohp/.test(n)) return 'ohp_bb';
   if (/숄더 ?프레스 ?머신|머신 ?숄더|shoulder ?press ?machine/.test(n)) return 'shoulder_machine';
   if (/숄더 ?프레스|아놀드|shoulder ?press/.test(n)) return 'shoulder_press';
+  if (/전면 ?어깨 ?케이블|케이블 ?프론트|front ?raise.*cable|cable.*front/.test(n)) return 'cable_lateral';
   if (/레터럴|사레레|lateral|리어 ?델트|페이스 ?풀|face ?pull/.test(n)) return 'lateral';
   // 8) 코어
   if (/크런치|crunch/.test(n)) return 'crunch';
