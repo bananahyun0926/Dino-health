@@ -1,5 +1,5 @@
-const CACHE = 'ironlog-hd-v30';
-const CORE = ['./', './index.html', './social.js?v=29', './exercises.js?v=17', './recommend.js?v=17', './dino-bg.js?v=18', './pro-follow.js?v=22', './profile.js?v=28', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'ironlog-hd-v31';
+const CORE = ['./', './index.html', './social.js?v=29', './exercises.js?v=17', './recommend.js?v=31?v=17', './dino-bg.js?v=18', './pro-follow.js?v=22', './profile.js?v=28', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).catch(() => {}).then(() => self.skipWaiting()));
