@@ -4282,7 +4282,7 @@ function bindSwipeAndLongPress() {
         wrap.classList.remove('swiped');
         return;
       }
-      enterSession(idx);
+      enterSession(idx, false);
     });
   });
 }
@@ -4297,7 +4297,7 @@ function firstUndoneIndex() {
 // ===================================================
 // DEDICATED WORKOUT SESSION VIEW (운동창)
 // ===================================================
-function enterSession(startIdx) {
+function enterSession(startIdx, autoStart = true) {
   const log = getDayLog(selectedDate);
   if (!log || !Array.isArray(log.exercises) || log.exercises.length === 0) {
     showToast('먼저 운동 종목을 추가해 주세요');
@@ -4305,7 +4305,7 @@ function enterSession(startIdx) {
   }
   sessionExIndex = Math.max(0, Math.min(startIdx || 0, log.exercises.length - 1));
   sessionDemoPaused = false;
-  if (!sessionClockInterval) {
+  if (autoStart && !sessionClockInterval) {
     const startedAt = Date.now() - sessionSeconds * 1000;
     sessionClockInterval = setInterval(() => {
       sessionSeconds = Math.floor((Date.now() - startedAt) / 1000);
@@ -5530,7 +5530,7 @@ if ('serviceWorker' in navigator) {
 <script src="pro-follow.js?v=22"></script>
 <script src="profile.js?v=28"></script>
 <script src="today-parts.js?v=33"></script>
-<script src="session-mini.js?v=36"></script>
+<script src="session-mini.js?v=37"></script>
 <style>
   /* iOS 입력 자동 확대 방지: 인라인 style의 14px도 덮어씀 */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),

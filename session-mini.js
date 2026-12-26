@@ -294,16 +294,17 @@
   function updateDisplays() {
     const t = typeof formatTimer === 'function' ? formatTimer(sessionSeconds || 0) : '00:00';
     const clock = document.getElementById('sess-clock');
-    if (clock && active) {
-      clock.textContent = `${paused ? '일시정지' : '운동 중'} · ${t}`;
+    if (clock) {
+      if (!active) clock.textContent = `대기 중 · ${t}`;
+      else clock.textContent = `${paused ? '일시정지' : '운동 중'} · ${t}`;
     }
 
     const ctrlDot = document.getElementById('sm-ctrl-dot');
     const ctrlLabel = document.getElementById('sm-ctrl-label');
     const btnPause = document.getElementById('sm-btn-pause');
-    if (ctrlDot) ctrlDot.classList.toggle('paused', paused);
-    if (ctrlLabel) ctrlLabel.textContent = paused ? `일시정지 · ${t}` : `진행 중 · ${t}`;
-    if (btnPause) btnPause.textContent = paused ? '계속하기' : '일시정지';
+    if (ctrlDot) ctrlDot.classList.toggle('paused', !active || paused);
+    if (ctrlLabel) ctrlLabel.textContent = !active ? `대기 중 · ${t}` : (paused ? `일시정지 · ${t}` : `진행 중 · ${t}`);
+    if (btnPause) btnPause.textContent = !active ? '시작' : (paused ? '계속하기' : '일시정지');
 
     const orb = ensureOrb();
     const showOrb = active && (typeof currentView !== 'undefined' && currentView !== 'session');
@@ -314,7 +315,16 @@
   }
 
   function togglePause() {
-    if (!active) return;
+    if (!active) {
+      active = true;
+      paused = false;
+      sessionDate = selectedDate;
+      startClockLoop();
+      saveState();
+      updateDisplays();
+      if (typeof showToast === 'function') showToast('운동 타이머를 시작했어요');
+      return;
+    }
     paused = !paused;
     if (paused) {
       stopClockLoop();
@@ -346,18 +356,22 @@
   // Wrap enterSession (real function name in index.html!) / exitSession / finishWorkout / switchView safely
   const origEnter = window.enterSession;
   if (typeof origEnter === 'function') {
-    window.enterSession = function () {
-      const res = origEnter.apply(this, arguments);
-      const wasActive = active;
-      active = true;
-      if (!wasActive) paused = false;
-      sessionDate = selectedDate;
+    window.enterSession = function (startIdx, autoStart = true) {
+      const res = origEnter.apply(this, [startIdx, autoStart]);
       injectStyle();
       ensureCtrlBar();
       ensureOrb();
-      if (!paused) startClockLoop();
-      else stopClockLoop();
-      saveState();
+      if (autoStart) {
+        const wasActive = active;
+        active = true;
+        if (!wasActive) paused = false;
+        sessionDate = selectedDate;
+        if (!paused) startClockLoop();
+        else stopClockLoop();
+        saveState();
+      } else if (!active) {
+        stopClockLoop();
+      }
       updateDisplays();
       return res;
     };
