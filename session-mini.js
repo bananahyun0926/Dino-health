@@ -343,18 +343,20 @@
     if (typeof showToast === 'function') showToast('운동 타이머를 초기화했어요');
   }
 
-  // Wrap startSession / exitSession / finishWorkout / switchView safely
-  const origStart = window.startSession;
-  if (typeof origStart === 'function') {
-    window.startSession = function () {
-      const res = origStart.apply(this, arguments);
+  // Wrap enterSession (real function name in index.html!) / exitSession / finishWorkout / switchView safely
+  const origEnter = window.enterSession;
+  if (typeof origEnter === 'function') {
+    window.enterSession = function () {
+      const res = origEnter.apply(this, arguments);
+      const wasActive = active;
       active = true;
-      paused = false;
+      if (!wasActive) paused = false;
       sessionDate = selectedDate;
       injectStyle();
       ensureCtrlBar();
       ensureOrb();
-      startClockLoop();
+      if (!paused) startClockLoop();
+      else stopClockLoop();
       saveState();
       updateDisplays();
       return res;

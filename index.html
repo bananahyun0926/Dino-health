@@ -4397,7 +4397,7 @@ function renderSession() {
           </span>
           <button class="pill-btn sm" type="button" onclick="toggleSessionDemoPause()" style="background:var(--card);">
             <svg class="glyph sm" aria-hidden="true"><use href="#glyph-${sessionDemoPaused ? 'play' : 'pause'}"></use></svg>
-            ${sessionDemoPaused ? '동작 재생' : '일시정지'}
+            ${sessionDemoPaused ? '동작 재생' : '동작 정지'}
           </button>
         </div>
         <div class="demo-canvas">${getDemoMedia(getExerciseMediaKey(ex.name, ex.part, mType))}</div>
@@ -5530,7 +5530,7 @@ if ('serviceWorker' in navigator) {
 <script src="pro-follow.js?v=22"></script>
 <script src="profile.js?v=28"></script>
 <script src="today-parts.js?v=33"></script>
-<script src="session-mini.js?v=35"></script>
+<script src="session-mini.js?v=36"></script>
 <style>
   /* iOS 입력 자동 확대 방지: 인라인 style의 14px도 덮어씀 */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
