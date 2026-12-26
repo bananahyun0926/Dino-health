@@ -146,7 +146,7 @@ function mergeData(local, remote, base) {
 
 
     // 로그인 상태에서 기록 자동 저장·복원
-    const isData = k => k.startsWith('log_') || ['body_profile', 'weekly_plan', 'user_profile_name', 'theme_pref', 'pastel_pref', 'friends_list', 'rest_seconds', 'custom_exercises', 'starter_done'].includes(k);
+    const isData = k => k.startsWith('log_') || ['body_profile', 'weekly_plan', 'user_profile_name', 'theme_pref', 'pastel_pref', 'friends_list', 'rest_seconds', 'custom_exercises', 'starter_done', 'active_program'].includes(k);
     const snapshot = () => Object.fromEntries(Object.keys(localStorage).filter(isData).map(k => [k, localStorage.getItem(k)]));
     const same = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]);
     let busy = false, warned = false;
