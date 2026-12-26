@@ -66,7 +66,7 @@ function mergeData(local, remote, base) {
         if (!m) continue;
         let log = null;
         try { log = JSON.parse(localStorage.getItem(key)); } catch (e) { continue; }
-        const data = { exercises: ((log && log.exercises) || []).map(x => ({ name: x.name, sets: (x.sets || []).map(s => ({ weight: s.weight, reps: s.reps, done: !!s.done })) })) };
+        const data = { exercises: ((log && log.exercises) || []).map(x => ({ name: x.name, part: x.part, sets: (x.sets || []).map(s => ({ weight: s.weight, reps: s.reps, done: !!s.done })) })) };
         const sig = me.id + JSON.stringify(data);
         if (sent[m[1]] === sig) continue;
         rows.push({ user_id: me.id, day: m[1], data });
@@ -83,30 +83,98 @@ function mergeData(local, remote, base) {
       if (person.photo) n.style.backgroundImage = `url("${person.photo}")`;
       return n;
     }
-    // 친구의 전체 운동 기록 (수락된 친구만 서버가 허용)
+    // 친구의 운동 현황: 7일 볼륨, 날짜 선택, 종목별 최고 중량 (수락된 친구만 서버가 허용)
     async function openRecords(id, friend) {
-      const layer = el('div');
-      layer.style.cssText = 'position:fixed;inset:0;z-index:1000;overflow-y:auto;background:var(--card);color:var(--text);padding:calc(16px + env(safe-area-inset-top)) 16px 40px;display:grid;gap:10px;align-content:start';
-      const head = el('div');
-      head.style.cssText = 'display:flex;align-items:center;gap:10px';
-      const title = el('b', friend.name || '친구');
-      title.style.cssText = 'flex:1;font-size:18px';
-      head.append(face(friend), title, el('button', '닫기', () => layer.remove()));
-      const status = el('div', '불러오는 중…');
+      const make = (tag, text, css) => { const n = el(tag, text); if (css) n.style.cssText = css; return n; };
+      const CARD = 'background:var(--card);border-radius:20px;padding:18px;display:grid;gap:10px';
+      const layer = make('div', '', 'position:fixed;inset:0;z-index:1000;overflow-y:auto;background:var(--fill);color:var(--text);padding:calc(16px + env(safe-area-inset-top)) 16px 40px;display:grid;gap:12px;align-content:start');
+      const head = make('div', '', 'display:flex;align-items:center;gap:10px');
+      head.append(face(friend), make('b', friend.name || '친구', 'flex:1;font-size:18px'), el('button', '닫기', () => layer.remove()));
+      const status = make('div', '불러오는 중…');
       layer.append(head, status);
       document.body.append(layer);
       const { data, error } = await db.from('daily_logs').select('day,data').eq('user_id', id).order('day', { ascending: false }).limit(1000);
       if (error) { status.textContent = '기록을 불러오지 못했어요'; return; }
-      const days = data.filter(r => r.data && Array.isArray(r.data.exercises) && r.data.exercises.length);
-      status.textContent = days.length ? `운동한 날 ${days.length}일` : '공유된 운동 기록이 없어요';
-      for (const row of days) {
-        const box = el('details');
-        box.style.cssText = 'background:var(--fill);border-radius:14px;padding:12px';
-        box.append(el('summary', `${row.day} · ${row.data.exercises.length}종목`));
-        for (const x of row.data.exercises)
-          box.append(el('div', `${x.name}: ${(x.sets || []).map(s => `${s.weight}kg×${s.reps}${s.done ? ' ✓' : ''}`).join(', ')}`));
-        layer.append(box);
+
+      const byDay = new Map(data.map(r => [r.day, (r.data && r.data.exercises) || []]));
+      if (![...byDay.values()].some(x => x.length)) { status.textContent = '공유된 운동 기록이 없어요'; return; }
+      status.remove();
+      const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const parse = key => new Date(key + 'T00:00:00');
+      const shift = (key, n) => { const d = parse(key); d.setDate(d.getDate() + n); return iso(d); };
+      const WEEK = '일월화수목금토';
+      const volume = list => list.reduce((a, x) => a + (x.sets || []).filter(s => s.done).reduce((b, s) => b + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0), 0);
+      const today = iso(new Date());
+      let selected = today;
+
+      const week = make('div', '', CARD);
+      const day = make('div', '', CARD);
+      const prs = make('div', '', CARD);
+      layer.append(week, day, prs);
+
+      function draw() {
+        // 선택한 날짜가 들어 있는 7일 (최근 구간은 오늘로 끝남)
+        const behind = Math.max(0, Math.round((parse(today) - parse(selected)) / 86400000));
+        const end = shift(today, -Math.floor(behind / 7) * 7);
+        const days = Array.from({ length: 7 }, (_, i) => shift(end, i - 6));
+        const vols = days.map(k => volume(byDay.get(k) || []));
+        const max = Math.max(1, ...vols);
+
+        const nav = make('div', '', 'display:flex;align-items:center;gap:8px');
+        const next = el('button', '›', () => { selected = shift(selected, 7) > today ? today : shift(selected, 7); draw(); });
+        next.disabled = end === today;
+        nav.append(el('button', '‹', () => { selected = shift(selected, -7); draw(); }),
+          make('b', `7일 볼륨 ${Math.round(vols.reduce((a, b) => a + b, 0)).toLocaleString()}kg`, 'flex:1;text-align:center'), next);
+
+        const bars = make('div', '', 'display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end');
+        days.forEach((k, i) => {
+          const on = k === selected;
+          const col = el('button', '', () => { selected = k; draw(); });
+          col.type = 'button';
+          col.setAttribute('aria-pressed', String(on));
+          col.style.cssText = `display:grid;gap:4px;justify-items:center;align-content:end;height:150px;border-radius:12px;color:var(--text);${on ? 'background:var(--fill)' : ''}`;
+          col.append(
+            make('span', vols[i] ? (vols[i] >= 1000 ? (vols[i] / 1000).toFixed(1) + 't' : Math.round(vols[i]) + 'kg') : '', 'font-size:11px'),
+            make('span', '', `width:60%;border-radius:6px;background:var(--key, var(--text));height:${vols[i] ? Math.max(8, vols[i] / max * 90) : 4}px;opacity:${vols[i] ? 1 : 0.2}`),
+            make('span', WEEK[parse(k).getDay()], `font-size:12px;font-weight:${on ? 800 : 400}`));
+          bars.append(col);
+        });
+        const picker = make('input');
+        picker.type = 'date';
+        picker.className = 'text-input';
+        picker.max = today;
+        picker.value = selected;
+        picker.setAttribute('aria-label', '날짜 선택');
+        picker.onchange = () => { if (picker.value && picker.value <= today) { selected = picker.value; draw(); } };
+        week.replaceChildren(nav, bars, picker);
+
+        const list = byDay.get(selected) || [];
+        const d = parse(selected);
+        day.replaceChildren(make('b', `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]})`, 'font-size:16px'));
+        if (!list.length) day.append(make('div', '이 날은 운동 기록이 없어요'));
+        for (const x of list) {
+          const row = make('div');
+          row.append(make('b', x.name), make('div', (x.sets || []).map(s => `${s.weight}kg×${s.reps}${s.done ? ' ✓' : ''}`).join(', '), 'font-size:13px'));
+          day.append(row);
+        }
       }
+
+      const best = new Map();
+      for (const [k, list] of byDay) for (const x of list) for (const s of x.sets || []) {
+        if (!s.done) continue;
+        const w = Number(s.weight) || 0, r = Number(s.reps) || 0, b = best.get(x.name);
+        if (!b || w > b.w || (w === b.w && r > b.r)) best.set(x.name, { w, r, k, part: x.part });
+      }
+      prs.append(make('b', '종목별 최고 중량 (PR)', 'font-size:16px'));
+      if (!best.size) prs.append(make('div', '완료한 세트가 아직 없어요'));
+      for (const [name, b] of [...best].sort((a, c) => c[1].w - a[1].w)) {
+        const row = make('div', '', 'display:flex;justify-content:space-between;gap:10px;align-items:center');
+        const left = make('div');
+        left.append(make('div', name), make('div', `${b.part ? b.part + ' · ' : ''}${b.k.slice(5).replace('-', '/')}`, 'font-size:12px;opacity:.6'));
+        row.append(left, make('b', `${b.w}kg × ${b.r}`, 'white-space:nowrap'));
+        prs.append(row);
+      }
+      draw();
     }
 
     let renderId = 0;
