@@ -2315,7 +2315,8 @@ body { word-break: keep-all; overflow-wrap: break-word; }
         <button class="chip" type="button" data-part="등" onclick="setAddPartFilter('등')">등</button>
         <button class="chip" type="button" data-part="하체" onclick="setAddPartFilter('하체')">하체</button>
         <button class="chip" type="button" data-part="어깨" onclick="setAddPartFilter('어깨')">어깨</button>
-        <button class="chip" type="button" data-part="팔" onclick="setAddPartFilter('팔')">팔</button>
+        <button class="chip" type="button" data-part="이두" onclick="setAddPartFilter('이두')">이두</button>
+        <button class="chip" type="button" data-part="삼두" onclick="setAddPartFilter('삼두')">삼두</button>
         <button class="chip" type="button" data-part="코어" onclick="setAddPartFilter('코어')">코어</button>
       </div>
       <div id="add-catalog-list" style="margin-bottom:12px;"></div>
@@ -5001,7 +5002,17 @@ function renderAddCatalog() {
   const q = rawQ.toLowerCase();
   const allCatalog = getAllCatalogExercises();
   const filtered = allCatalog.filter(item => {
-    if (addPartFilter !== 'all' && item.part !== addPartFilter) return false;
+    if (addPartFilter !== 'all') {
+      if (addPartFilter === '이두') {
+        const isBi = item.part === '이두' || (item.part === '팔' && /이두|바이셉|컬|해머|프리처|bicep|curl/i.test(item.name));
+        if (!isBi) return false;
+      } else if (addPartFilter === '삼두') {
+        const isTri = item.part === '삼두' || (item.part === '팔' && /삼두|트라이셉|푸시다운|익스텐션|스컬|킥백|딥스|클로즈 ?그립|tricep|pushdown|skull|extension/i.test(item.name));
+        if (!isTri) return false;
+      } else if (item.part !== addPartFilter) {
+        return false;
+      }
+    }
     if (addEquipFilter !== 'all') {
       const hasVar = Array.isArray(item.variants) && item.variants.some(v => v.equip === addEquipFilter);
       if (item.equip !== addEquipFilter && !hasVar) return false;
@@ -5518,7 +5529,7 @@ if ('serviceWorker' in navigator) {
 <script src="dino-bg.js?v=18"></script>
 <script src="pro-follow.js?v=22"></script>
 <script src="profile.js?v=28"></script>
-<script src="today-parts.js?v=32"></script>
+<script src="today-parts.js?v=33"></script>
 <style>
   /* iOS 입력 자동 확대 방지: 인라인 style의 14px도 덮어씀 */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),

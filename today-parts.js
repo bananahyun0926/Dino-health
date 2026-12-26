@@ -1,11 +1,13 @@
 // 내 루틴 상단: 오늘의 부위 선택(+ 추가) 및 가장 최근 같은 부위 운동 불러오기
 (() => {
-  const PARTS = ['가슴', '등', '하체', '어깨', '팔', '코어'];
+  const PARTS = ['가슴', '등', '하체', '어깨', '이두', '삼두', '코어'];
   const PART_MATCH = {
     '가슴': p => /가슴|흉근|chest/i.test(p),
     '등': p => /등|광배|back/i.test(p),
     '하체': p => /하체|다리|대퇴|둔근|햄스트링|종아리|leg/i.test(p),
     '어깨': p => /어깨|삼각근|shoulder/i.test(p),
+    '이두': (p, n = '') => /이두|bicep/i.test(p) || (/팔|arm/i.test(p) && /이두|바이셉|컬|해머|프리처|bicep|curl/i.test(n)),
+    '삼두': (p, n = '') => /삼두|tricep/i.test(p) || (/팔|arm/i.test(p) && /삼두|트라이셉|푸시다운|익스텐션|스컬|킥백|딥스|클로즈 ?그립|tricep|pushdown|skull|extension/i.test(n)),
     '팔': p => /팔|이두|삼두|전완|arm/i.test(p),
     '코어': p => /코어|복근|복부|core|abs/i.test(p),
   };
@@ -146,7 +148,7 @@
       for (const d of dates) {
         const dLog = getDayLog(d);
         const list = (dLog && Array.isArray(dLog.exercises)) ? dLog.exercises : [];
-        const exs = list.filter(x => matcher(x.part || ''));
+        const exs = list.filter(x => matcher(x.part || '', x.name || ''));
         if (exs.length) {
           matched = { d, exs };
           break;
