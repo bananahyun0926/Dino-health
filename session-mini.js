@@ -1,6 +1,7 @@
-// 집중 운동 일시정지 · 초기화 + 나가도 유지되는 '현재 진행 중인 운동' 미니 바
+// 집중 운동 일시정지 · 초기화 + 나가면 우측 하단에 뜨는 드래그 가능한 동그란 디노 타이머 원
 (() => {
   const STATE_KEY = 'dino_active_session';
+  const POS_KEY = 'dino_orb_pos';
   let active = false;
   let paused = false;
   let sessionDate = null;
@@ -59,15 +60,6 @@
     step();
   }
 
-  function getActiveExerciseName() {
-    try {
-      const log = getDayLog(sessionDate || selectedDate);
-      if (!log || !Array.isArray(log.exercises) || !log.exercises.length) return '';
-      const idx = Math.min(sessionExIndex || 0, log.exercises.length - 1);
-      return log.exercises[idx].name || '';
-    } catch (e) { return ''; }
-  }
-
   function injectStyle() {
     if (document.getElementById('session-mini-style')) return;
     const s = document.createElement('style');
@@ -121,64 +113,70 @@
         border-color: rgba(198,40,40,0.22);
         background: rgba(198,40,40,0.06);
       }
-      #dino-mini-session {
+
+      /* Floating draggable circular Dino orb */
+      #dino-mini-orb {
         position: fixed;
-        left: 12px;
-        right: 12px;
-        bottom: calc(74px + env(safe-area-inset-bottom));
-        z-index: 950;
+        right: 16px;
+        bottom: calc(82px + env(safe-area-inset-bottom));
+        z-index: 960;
         display: none;
-        align-items: center;
-        gap: 10px;
-        padding: 10px 12px;
-        border-radius: 16px;
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
         background: var(--card, #fff);
-        color: var(--text, #1c1e1c);
-        border: 1px solid var(--border, rgba(0,0,0,0.1));
-        box-shadow: 0 8px 24px rgba(0,0,0,0.14);
-        cursor: pointer;
-      }
-      #dino-mini-session.show { display: flex; }
-      .sm-mini-info {
-        flex: 1;
-        min-width: 0;
-        display: grid;
-        gap: 1px;
-      }
-      .sm-mini-title {
-        font-size: 13px;
-        font-weight: 800;
-        line-height: 1.25;
-      }
-      .sm-mini-sub {
-        font-size: 12px;
-        opacity: 0.7;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .sm-mini-actions {
-        display: inline-flex;
-        gap: 6px;
-        flex: none;
-      }
-      .sm-mini-icon {
-        width: 34px;
-        height: 34px;
-        border-radius: 10px;
-        border: 0;
-        background: var(--fill, #f2f4f2);
-        color: var(--text, #1c1e1c);
-        font-size: 14px;
-        font-weight: 700;
-        display: inline-flex;
+        border: 2.5px solid #22c55e;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+        flex-direction: column;
         align-items: center;
         justify-content: center;
-        cursor: pointer;
+        gap: 1px;
+        padding: 0;
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
       }
-      .sm-mini-icon.danger {
-        color: #c62828;
-        background: rgba(198,40,40,0.08);
+      #dino-mini-orb.show { display: flex; }
+      #dino-mini-orb.paused { border-color: #f59e0b; }
+      #dino-mini-orb.dragging {
+        cursor: grabbing;
+        transform: scale(1.06);
+        box-shadow: 0 12px 28px rgba(0,0,0,0.24);
+      }
+      .sm-orb-dot {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #22c55e;
+        border: 2px solid #fff;
+      }
+      #dino-mini-orb.paused .sm-orb-dot { background: #f59e0b; }
+      .sm-orb-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        object-fit: cover;
+        pointer-events: none;
+      }
+      .sm-orb-time {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--text, #1c1e1c);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        pointer-events: none;
+      }
+      @keyframes smPulse {
+        0%, 100% { box-shadow: 0 8px 24px rgba(0,0,0,0.18), 0 0 0 0 rgba(34,197,94,0.38); }
+        50% { box-shadow: 0 8px 24px rgba(0,0,0,0.18), 0 0 0 7px rgba(34,197,94,0); }
+      }
+      #dino-mini-orb.show:not(.paused):not(.dragging) {
+        animation: smPulse 2s ease-in-out infinite;
       }
     `;
     document.head.appendChild(s);
@@ -206,41 +204,91 @@
     return bar;
   }
 
-  function ensureMiniBar() {
-    let mini = document.getElementById('dino-mini-session');
-    if (mini) return mini;
-    mini = document.createElement('div');
-    mini.id = 'dino-mini-session';
-    mini.setAttribute('role', 'button');
-    mini.setAttribute('aria-label', '현재 진행 중인 운동으로 돌아가기');
-    mini.innerHTML = `
-      <span class="sm-dot" id="sm-mini-dot"></span>
-      <div class="sm-mini-info">
-        <div class="sm-mini-title" id="sm-mini-title">현재 진행 중인 운동</div>
-        <div class="sm-mini-sub" id="sm-mini-sub">00:00</div>
-      </div>
-      <div class="sm-mini-actions">
-        <button type="button" class="sm-mini-icon" id="sm-mini-pause" aria-label="운동 일시정지 또는 재개">⏸</button>
-        <button type="button" class="sm-mini-icon danger" id="sm-mini-reset" aria-label="운동 초기화">↻</button>
-      </div>
+  function applySavedPos(orb) {
+    try {
+      const p = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      if (!p || typeof p.left !== 'number' || typeof p.top !== 'number') return;
+      const maxL = Math.max(8, window.innerWidth - 76);
+      const maxT = Math.max(8, window.innerHeight - 100);
+      const left = Math.min(maxL, Math.max(8, p.left));
+      const top = Math.min(maxT, Math.max(56, p.top));
+      orb.style.left = left + 'px';
+      orb.style.top = top + 'px';
+      orb.style.right = 'auto';
+      orb.style.bottom = 'auto';
+    } catch (e) {}
+  }
+
+  function ensureOrb() {
+    let orb = document.getElementById('dino-mini-orb');
+    if (orb) return orb;
+    orb = document.createElement('div');
+    orb.id = 'dino-mini-orb';
+    orb.setAttribute('role', 'button');
+    orb.setAttribute('aria-label', '현재 진행 중인 운동으로 돌아가기 (드래그해 이동 가능)');
+    orb.innerHTML = `
+      <span class="sm-orb-dot"></span>
+      <img class="sm-orb-icon" src="icon-192.png" alt="디노">
+      <span class="sm-orb-time" id="sm-orb-time">00:00</span>
     `;
-    document.body.appendChild(mini);
-    mini.onclick = e => {
-      if (e.target.closest('button')) return;
-      if (sessionDate) selectedDate = sessionDate;
-      switchView('session');
-      if (typeof renderSession === 'function') renderSession();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.body.appendChild(orb);
+    applySavedPos(orb);
+
+    // Drag (pointer events + tap detection)
+    let startX = 0, startY = 0, origL = 0, origT = 0, dragging = false, moved = false;
+    const onDown = e => {
+      const pt = e.touches ? e.touches[0] : e;
+      const rect = orb.getBoundingClientRect();
+      startX = pt.clientX;
+      startY = pt.clientY;
+      origL = rect.left;
+      origT = rect.top;
+      dragging = true;
+      moved = false;
+      orb.classList.add('dragging');
     };
-    mini.querySelector('#sm-mini-pause').onclick = e => {
-      e.stopPropagation();
-      togglePause();
+    const onMove = e => {
+      if (!dragging) return;
+      const pt = e.touches ? e.touches[0] : e;
+      const dx = pt.clientX - startX;
+      const dy = pt.clientY - startY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+      if (moved) {
+        e.preventDefault();
+        const maxL = Math.max(8, window.innerWidth - 76);
+        const maxT = Math.max(56, window.innerHeight - 100);
+        const left = Math.min(maxL, Math.max(8, origL + dx));
+        const top = Math.min(maxT, Math.max(56, origT + dy));
+        orb.style.left = left + 'px';
+        orb.style.top = top + 'px';
+        orb.style.right = 'auto';
+        orb.style.bottom = 'auto';
+      }
     };
-    mini.querySelector('#sm-mini-reset').onclick = e => {
-      e.stopPropagation();
-      resetSession();
+    const onUp = () => {
+      if (!dragging) return;
+      dragging = false;
+      orb.classList.remove('dragging');
+      if (moved) {
+        const rect = orb.getBoundingClientRect();
+        try { localStorage.setItem(POS_KEY, JSON.stringify({ left: rect.left, top: rect.top })); } catch (e) {}
+      } else {
+        // Pure tap -> reopen workout session!
+        if (sessionDate) selectedDate = sessionDate;
+        switchView('session');
+        if (typeof renderSession === 'function') renderSession();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     };
-    return mini;
+
+    orb.addEventListener('touchstart', onDown, { passive: true });
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onUp);
+    orb.addEventListener('mousedown', onDown);
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+
+    return orb;
   }
 
   function updateDisplays() {
@@ -257,20 +305,12 @@
     if (ctrlLabel) ctrlLabel.textContent = paused ? `일시정지 · ${t}` : `진행 중 · ${t}`;
     if (btnPause) btnPause.textContent = paused ? '계속하기' : '일시정지';
 
-    const mini = ensureMiniBar();
-    const showMini = active && (typeof currentView !== 'undefined' && currentView !== 'session');
-    mini.classList.toggle('show', !!showMini);
-    if (showMini) {
-      const mDot = document.getElementById('sm-mini-dot');
-      const mTitle = document.getElementById('sm-mini-title');
-      const mSub = document.getElementById('sm-mini-sub');
-      const mPause = document.getElementById('sm-mini-pause');
-      if (mDot) mDot.classList.toggle('paused', paused);
-      if (mTitle) mTitle.textContent = paused ? '일시정지된 운동' : '현재 진행 중인 운동';
-      const exName = getActiveExerciseName();
-      if (mSub) mSub.textContent = exName ? `${exName} · ${t}` : t;
-      if (mPause) mPause.textContent = paused ? '▶' : '⏸';
-    }
+    const orb = ensureOrb();
+    const showOrb = active && (typeof currentView !== 'undefined' && currentView !== 'session');
+    orb.classList.toggle('show', !!showOrb);
+    orb.classList.toggle('paused', paused);
+    const orbTime = document.getElementById('sm-orb-time');
+    if (orbTime) orbTime.textContent = t;
   }
 
   function togglePause() {
@@ -313,7 +353,7 @@
       sessionDate = selectedDate;
       injectStyle();
       ensureCtrlBar();
-      ensureMiniBar();
+      ensureOrb();
       startClockLoop();
       saveState();
       updateDisplays();
@@ -357,7 +397,7 @@
 
   injectStyle();
   ensureCtrlBar();
-  ensureMiniBar();
+  ensureOrb();
   restoreState();
   updateDisplays();
 })();
